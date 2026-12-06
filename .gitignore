@@ -1,19 +1,9 @@
-﻿# Python
 .venv/
 __pycache__/
 *.pyc
-.pytest_cache/
-
-# Secrets ve yerel ayarlar
 .env
-
-# Spark / Docker önbellekleri
 .ivy-cache/
-
-# Editör
-.vscode/
-.idea/
-
-# İşletim sistemi
-.DS_Store
-Thumbs.db
+results/*/
+!results/.gitkeep
+figures/
+*.zip
