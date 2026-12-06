@@ -1,0 +1,52 @@
+﻿TLS id='10760116871' program='0' type=static faz_say─▒s─▒=3 ├ğevrim=90s
+    faz 0:    79s  GG
+    faz 1:     6s  yy
+    faz 2:     5s  rr
+TLS id='8015954198' program='0' type=static faz_say─▒s─▒=3 ├ğevrim=90s
+    faz 0:    82s  GG
+    faz 1:     3s  yy
+    faz 2:     5s  rr
+TLS id='9669991777' program='0' type=static faz_say─▒s─▒=3 ├ğevrim=90s
+    faz 0:    79s  G
+    faz 1:     6s  y
+    faz 2:     5s  r
+TLS id='9775768106' program='0' type=static faz_say─▒s─▒=3 ├ğevrim=90s
+    faz 0:    79s  GG
+    faz 1:     6s  yy
+    faz 2:     5s  rr
+TLS id='9797041622' program='0' type=static faz_say─▒s─▒=3 ├ğevrim=90s
+    faz 0:    79s  GG
+    faz 1:     6s  yy
+    faz 2:     5s  rr
+TLS id='cluster_10760116872_9583788725_9583788742_9583788747_#2more' program='0' type=static faz_say─▒s─▒=6 ├ğevrim=90s
+    faz 0:    33s  rrrGGGgrrrrGGGg
+    faz 1:     6s  rrryyyyrrrryyyy
+    faz 2:    33s  GGrrrrrGGGrrrrr
+    faz 3:     6s  yyrrrrryyyrrrrr
+    faz 4:     6s  rrGrrrrrrrGrrrr
+    faz 5:     6s  rryrrrrrrryrrrr
+TLS id='cluster_10760116875_2164282771' program='0' type=static faz_say─▒s─▒=4 ├ğevrim=90s
+    faz 0:    42s  GGGGGrr
+    faz 1:     3s  yyyyyrr
+    faz 2:    42s  rrrrrGG
+    faz 3:     3s  rrrrryy
+TLS id='cluster_13584503354_13584503355_2161448000_2161448007_#2more' program='0' type=static faz_say─▒s─▒=4 ├ğevrim=90s
+    faz 0:    42s  GGGgrrrGGGgrrr
+    faz 1:     3s  yyyyrrryyyyrrr
+    faz 2:    42s  rrrrGGgrrrrGGg
+    faz 3:     3s  rrrryyyrrrryyy
+TLS id='cluster_1823532836_2161447957_2161447964_2161447965_#4more' program='0' type=static faz_say─▒s─▒=4 ├ğevrim=90s
+    faz 0:    39s  GGGgrrrGGGgrrr
+    faz 1:     6s  yyyyrrryyyyrrr
+    faz 2:    39s  rrrrGGgrrrrGGg
+    faz 3:     6s  rrrryyyrrrryyy
+TLS id='cluster_2043023758_2161447954_6518077559_6518077561_#6more' program='0' type=static faz_say─▒s─▒=4 ├ğevrim=90s
+    faz 0:    39s  GGGrrrGGgr
+    faz 1:     6s  yyyrrryyyr
+    faz 2:    39s  rrrGGgrrrG
+    faz 3:     6s  rrryyyrrry
+TLS id='joinedS_9779616003_cluster_2164282659_9779594414_9779616004' program='0' type=static faz_say─▒s─▒=4 ├ğevrim=90s
+    faz 0:    39s  GGrrGGGGGg
+    faz 1:     6s  yyrrGyyyyy
+    faz 2:    39s  rrGGGrrrrr
+    faz 3:     6s  rryyGrrrrr
