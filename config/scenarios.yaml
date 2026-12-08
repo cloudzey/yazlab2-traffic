@@ -1,0 +1,14 @@
+# Senaryo tanımları. Kenar (edge) id'leri sumo/data/net.net.xml ağından alındı (docs/scenarios.md).
+sim_end: 1800            # simülasyon süresi (sn). Tüm koşularda AYNI.
+background_period: 0.8   # randomTrips: her 2.5 sn'de 1 araç (küçük sayı = daha yoğun)
+
+scenarios:
+  normal:
+    flows: []
+  surge:                 # ana yönde (bulvar, batıdan doğuya) ani talep artışı (300-900. sn)
+    flows:
+      - {id: surge_main, from: "694260539#4", to: "171298028#8", begin: 300, end: 900, vehs_per_hour: 1100}
+  incident:              # J2-J3 arasında kapasite düşüşü (600-1200. sn) + Adnan Menderes'ten ek talep
+    flows:
+      - {id: side_join, from: "206145868#7", to: "171298028#2", begin: 400, end: 1000, vehs_per_hour: 500}
+    incident: {edge: "193786250#8", start: 600, end: 1200, speed: 2.0}   # speed: m/s
