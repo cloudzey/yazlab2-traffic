@@ -1,0 +1,47 @@
+"""Karar mantığı (Kafka'dan bağımsız, saf Python: kolay test edilir).
+Seviye: low / medium / high.  Plan: A (baseline), B (1. yeşil faz uzun), C (2. yeşil faz uzun)."""
+
+
+class JunctionState:
+    def __init__(self):
+        self.level = "low"
+        self.high_count = 0
+        self.plan = "A"
+        self.last_change = -10**9   # sim-sn (pencere bitiş zamanı)
+
+
+def next_level(prev, avg_queue, avg_waiting, cfg):
+    """Hysteresis: high'a girmek için 'enter' eşiği, çıkmak için daha düşük 'exit' eşiği gerekir."""
+    he, hx, lo = cfg["high_enter"], cfg["high_exit"], cfg["low"]
+    if prev == "high":
+        if avg_queue <= hx["avg_queue"] and avg_waiting <= hx["avg_waiting"]:
+            prev = "medium"          # high'dan çıktı; aşağıda low mu medium mu bakılır
+        else:
+            return "high"
+    elif avg_queue >= he["avg_queue"] or avg_waiting >= he["avg_waiting"]:
+        return "high"
+    if avg_queue <= lo["avg_queue"] and avg_waiting <= lo["avg_waiting"]:
+        return "low"
+    return "medium"
+
+
+def decide(state, m, cfg):
+    """m: traffic.metrics mesajı (dict). Plan değişimi gerekiyorsa hedef planı ('A'/'B'/'C') döner, yoksa None."""
+    state.level = next_level(state.level, m["avg_queue"], m["avg_waiting"], cfg)
+    state.high_count = state.high_count + 1 if state.level == "high" else 0
+    t = m["window_end"]
+    waited_enough = (t - state.last_change) >= cfg["min_control_interval"]
+
+    target = None
+    if state.level == "high" and state.high_count >= cfg["consecutive_windows"] and waited_enough:
+        # hangi yeşil fazın şeritlerinde kuyruk daha büyük -> o faza uzun yeşil veren plan
+        target = "B" if m.get("avg_queue_p0", 0) >= m.get("avg_queue_p1", 0) else "C"
+    elif state.level == "low" and state.plan != "A" and waited_enough:
+        target = "A"
+
+    if target and target != state.plan:
+        state.plan = target
+        state.last_change = t
+        state.high_count = 0
+        return target
+    return None
