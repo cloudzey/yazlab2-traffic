@@ -1,0 +1,13 @@
+# Eşik kuralları. BAŞLANGIÇ DEĞERLERİ: 5-10 Aralık'ta kendi ağına göre kalibre edilir,
+# 11 Aralık'ta dondurulur (git tag thresholds-final).
+high_enter:            # bunlardan BİRİ sağlanırsa seviye "high" olur
+  avg_queue: 10        # araç
+  avg_waiting: 20      # sn
+high_exit:             # "high"dan çıkmak için İKİSİ de sağlanmalı (hysteresis: giriş != çıkış)
+  avg_queue: 6
+  avg_waiting: 12
+low:                   # "low" için ikisi de sağlanmalı
+  avg_queue: 3
+  avg_waiting: 8
+consecutive_windows: 3   # N: üst üste kaç "high" pencere sonrası plan değişir
+min_control_interval: 60   # sim-sn: aynı kavşakta iki plan değişimi arası en az süre
