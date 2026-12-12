@@ -18,7 +18,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 1,
+  "id": 3,
   "links": [],
   "panels": [
     {
@@ -122,7 +122,7 @@
           },
           "pluginVersion": "4.25.0",
           "queryType": "table",
-          "rawSql": "SELECT\r\n  fromUnixTimestamp64Milli(toInt64(t_spark_ms)) AS time,\r\n  junction_id,\r\n  avg_queue\r\nFROM traffic.window_metrics\r\nWHERE run_id = 'dev40661'\r\n  AND fromUnixTimestamp64Milli(toInt64(t_spark_ms)) BETWEEN $__fromTime AND $__toTime\r\nORDER BY time",
+          "rawSql": "SELECT\r\n  fromUnixTimestamp64Milli(toInt64(t_spark_ms)) AS time,\r\n  junction_id,\r\n  avg_queue\r\nFROM traffic.window_metrics\r\nWHERE run_id = '${run_id}'\r\n  AND fromUnixTimestamp64Milli(toInt64(t_spark_ms)) BETWEEN $__fromTime AND $__toTime\r\nORDER BY time",
           "refId": "A"
         }
       ],
@@ -133,10 +133,34 @@
   "schemaVersion": 39,
   "tags": [],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "current": {
+          "selected": true,
+          "text": "m1_fixed",
+          "value": "m1_fixed"
+        },
+        "definition": "",
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "name": "run_id",
+        "options": [],
+        "query": {
+          "queryType": "sql",
+          "rawSql": "SELECT DISTINCT run_id FROM traffic.window_metrics ORDER BY run_id",
+          "refId": "var"
+        },
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 0,
+        "type": "query"
+      }
+    ]
   },
   "time": {
-    "from": "now-1h",
+    "from": "now-15m",
     "to": "now"
   },
   "timepicker": {},
