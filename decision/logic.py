@@ -27,7 +27,12 @@ def next_level(prev, avg_queue, avg_waiting, cfg):
 
 def decide(state, m, cfg):
     """m: traffic.metrics mesajı (dict). Plan değişimi gerekiyorsa hedef planı ('A'/'B'/'C') döner, yoksa None."""
-    state.level = next_level(state.level, m["avg_queue"], m["avg_waiting"], cfg)
+    new_level = next_level(state.level, m["avg_queue"], m["avg_waiting"], cfg)
+    if new_level != state.level:
+        # seviye geçişini logla: hysteresis (giriş/çıkış eşikleri) loglarda izlenebilsin
+        print(f"[decision] {m.get('junction_id', '?')}: seviye {state.level} -> {new_level} "
+              f"(t={m.get('window_end')}, q={m['avg_queue']:.1f}, w={m['avg_waiting']:.1f})", flush=True)
+    state.level = new_level
     state.high_count = state.high_count + 1 if state.level == "high" else 0
     t = m["window_end"]
     waited_enough = (t - state.last_change) >= cfg["min_control_interval"]
