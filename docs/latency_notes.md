@@ -45,3 +45,24 @@ saniyesi cinsinden gecikme ise STEP_SLEEP küçüldükçe belirgin büyüyor (0.
 geçiyor ve kararın etkisi gecikiyor. 0.2 hem gerçek zamanlı gecikmeyi (~7,8 sn) hem de
 sim-sn gecikmesini (~39 sn) dengeliyor, ayrıca tam simülasyon yaklaşık 6 dakikada bitiyor.
 Bu yüzden nihai değer olarak 0.2 öneriyoruz.
+
+## Gecikme zinciri (Gün 6 Blok 3)
+
+Koşu: `lat1`, normal senaryo, seed 1, `CONTROL_MODE=adaptive`, `STEP_SLEEP=0.2`, eşikler test için geçici düşürüldü. 59 karar.
+Kaynak: `results/lat1/control_log.csv` ve ClickHouse `control_events` (iki kaynak aynı sonucu veriyor). Sorgular: `docs/queries.sql`.
+
+| Aşama | Ortalama | Min | Max | Pay |
+|---|---|---|---|---|
+| Spark (`t_spark_ms - t_emit_ms`) | 10 301 ms | 7 348 | 13 722 | %78 |
+| Decision (`t_decision_ms - t_spark_ms`) | 2 714 ms | 485 | 5 824 | %21 |
+| Apply (`t_applied_ms - t_decision_ms`) | 121 ms | 2 | 252 | %1 |
+| **Uçtan uca (e2e)** | **13 136 ms** | 9 104 | 18 608 | p95: 17 016 ms |
+| Pencere kapanışı → uygulama (sim-sn) | 56,9 | 39 | 82 | |
+
+**İşlenen kayıt/sn (raw_events, sink zamanına göre):** ortalama 13, en fazla 17 (beklenen ≈ 3 kavşak × 5 sim-adım/sn).
+
+**Yorum:**
+- Baskın aşama Spark (%78): pencere (10 sim-sn) kapanmadan ve watermark (5 sim-sn) geçmeden sonuç yazılamaz; üstüne mikro-batch işleme süresi eklenir (ARM64 + Docker'da birkaç sn).
+- Decision'daki 2,7 sn karar hesabından değil beklemeden geliyor: Kafka `poll(1.0)` aralığı ve Spark'ın sonuçları toplu yazması.
+- Apply neredeyse anlık: sim-bridge her adımda (0,2 sn) kontrol mesajlarına bakıyor.
+- `STEP_SLEEP=0.2` ile 1 gerçek sn ≈ 5 sim-sn olduğundan 13 sn'lik gecikme simülasyonda ≈ 57 sim-sn'ye karşılık geliyor; karar, yaklaşık 1 sim-dakika önceki trafiğe göre veriliyor.
