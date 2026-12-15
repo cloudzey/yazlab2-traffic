@@ -28,3 +28,29 @@ Talep `scripts/gen_routes.py` ile üretilir: SUMO `randomTrips.py` ile ağ genel
 - **incident (yoğunluk senaryosu 2):** 600–1200. sn arasında J2–J3 arasındaki kenarda hız 2 m/s'ye düşürülür (kapasite azalması); 400–1000. sn arasında Adnan Menderes Bulvarı'ndan bulvara 500 araç/saat yan yol katılımı.
 
 Surge ve incident parametreleri Gün 7'de gözlemle ayarlanacak.
+
+## Surge gözlemi (fixed, seed 1) — "yoğunluk senaryosu 1"
+
+Koşu: `surge1` (fixed), karşılaştırma: `dev19841` (normal, fixed). Surge: `694260539#4 → 171298028#8`, t=300–900 sn, 1100 araç/saat.
+
+**Kuyruk (10 sn pencere ortalaması, araç)**
+
+| Kavşak | Önce (0–300) normal / surge | Surge sırası (300–900) normal / surge | Sonrası (900–1800) normal / surge | En yüksek normal / surge |
+|---|---|---|---|---|
+| J2 | 1,9 / 1,9 | 8,5 / **12,6** (+%48) | 14,1 / 10,9 | 39 / 37 |
+| J3 | 5,3 / 5,3 | 8,9 / 9,6 | 13,1 / **18,3** (+%40) | 22 / **31** |
+| J4 | 0,9 / 0,9 | 2,2 / 3,6 | 2,7 / 3,0 | 8 / 9 |
+
+**Yolculuk (SUMO tripinfo)**
+
+| Koşu | Tamamlanan araç | Ort. bekleme | Ort. yolculuk |
+|---|---|---|---|
+| normal (dev19841) | 2249 | 40,5 sn | 141,4 sn |
+| surge (surge1) | 2427 | **105,5 sn** (×2,6) | **220,4 sn** (+%56) |
+
+**Gözlemler**
+- 0–300 dilimi iki koşuda birebir aynı: fark yalnızca surge'den geliyor.
+- Etki önce J2'de (surge girişi), gecikmeli olarak J3'te görülüyor; J3'ün kuyruğu surge bittikten (t=900) sonra da büyümeye devam ediyor (spillback).
+- Surge bitiminden hemen sonra (t=965'ten itibaren) SUMO 11 araç "teleport" etti (`waited too long (yield)`): ışıksız yan bağlantılarda araçlar ana yola 300 sn boyunca giremedi.
+- Ort. bekleme ×2,6 artarken ölçülen kuyruk %40–50 arttı: sensörler yalnızca 3 ışıklı kavşağın girişlerini ölçtüğü için ışıksız yan bağlantılardaki bekleme kuyruk metriğine yansımıyor (ölçüm kapsamı sınırı).
+- Tek seed; kesin karşılaştırma deney günlerinde çoklu seed ve adaptive modla yapılacak.
