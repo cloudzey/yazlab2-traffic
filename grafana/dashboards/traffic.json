@@ -18,8 +18,302 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
+  "id": 1,
   "links": [],
   "panels": [
+    {
+      "datasource": {
+        "default": true,
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value_and_name",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "meta": {
+            "builderOptions": {
+              "columns": [],
+              "database": "",
+              "limit": 1000,
+              "meta": {},
+              "mode": "list",
+              "queryType": "table",
+              "table": ""
+            }
+          },
+          "pluginVersion": "4.25.0",
+          "queryType": "table",
+          "rawSql": "SELECT multiIf(startsWith(junction_id,'cluster_2043'),'J2',\r\n               startsWith(junction_id,'cluster_1823'),'J3','J4') AS kavsak,\r\n       argMax(queue_length, ts) AS kuyruk\r\nFROM traffic.raw_events\r\nWHERE $__timeFilter(ts) AND run_id = '${run_id}'\r\nGROUP BY kavsak ORDER BY kavsak",
+          "refId": "A"
+        }
+      ],
+      "title": "Anlık kuyruk (araç)",
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {}
+        }
+      ],
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "default": true,
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value_and_name",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "meta": {
+            "builderOptions": {
+              "columns": [],
+              "database": "",
+              "limit": 1000,
+              "meta": {},
+              "mode": "list",
+              "queryType": "table",
+              "table": ""
+            }
+          },
+          "pluginVersion": "4.25.0",
+          "queryType": "table",
+          "rawSql": "SELECT multiIf(startsWith(junction_id,'cluster_2043'),'J2',\r\n               startsWith(junction_id,'cluster_1823'),'J3','J4') AS kavsak,\r\n       round(argMax(waiting_time, ts), 1) AS bekleme\r\nFROM traffic.raw_events\r\nWHERE $__timeFilter(ts) AND run_id = '${run_id}'\r\nGROUP BY kavsak ORDER BY kavsak",
+          "refId": "A"
+        }
+      ],
+      "title": "Ort. bekleme (sn)",
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {}
+        }
+      ],
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "default": true,
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "options": {
+                "A": {
+                  "color": "blue",
+                  "index": 0,
+                  "text": "A (baz)"
+                },
+                "B": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "B (bulvar uzun)"
+                },
+                "C": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "C (yan yol uzun)"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "background_solid",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value_and_name",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "meta": {
+            "builderOptions": {
+              "columns": [],
+              "database": "",
+              "limit": 1000,
+              "meta": {},
+              "mode": "list",
+              "queryType": "table",
+              "table": ""
+            }
+          },
+          "pluginVersion": "4.25.0",
+          "queryType": "table",
+          "rawSql": "SELECT multiIf(startsWith(junction_id,'cluster_2043'),'J2',\r\n               startsWith(junction_id,'cluster_1823'),'J3','J4') AS kavsak,\r\n       argMax(active_plan, ts) AS plan\r\nFROM traffic.raw_events\r\nWHERE $__timeFilter(ts) AND run_id = '${run_id}'\r\nGROUP BY kavsak ORDER BY kavsak",
+          "refId": "A"
+        }
+      ],
+      "title": "Seçili sinyal planı",
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [
+              {
+                "fieldName": "plan",
+                "handlerKey": "field.value"
+              },
+              {
+                "fieldName": "kavsak",
+                "handlerKey": "field.name"
+              }
+            ]
+          }
+        }
+      ],
+      "type": "stat"
+    },
     {
       "datasource": {
         "default": true,
@@ -85,7 +379,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 0
+        "y": 6
       },
       "id": 2,
       "options": {
@@ -192,8 +486,8 @@
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 0,
-        "y": 8
+        "x": 12,
+        "y": 6
       },
       "id": 1,
       "options": {
@@ -237,6 +531,7 @@
       "type": "timeseries"
     }
   ],
+  "refresh": "",
   "schemaVersion": 39,
   "tags": [],
   "templating": {
@@ -244,8 +539,8 @@
       {
         "current": {
           "selected": true,
-          "text": "m1_fixed",
-          "value": "m1_fixed"
+          "text": "lat1",
+          "value": "lat1"
         },
         "datasource": {
           "type": "grafana-clickhouse-datasource",
@@ -271,13 +566,13 @@
     ]
   },
   "time": {
-    "from": "now-15m",
-    "to": "now"
+    "from": "2026-12-12T18:19:24.956Z",
+    "to": "2026-12-12T18:26:25.606Z"
   },
   "timepicker": {},
   "timezone": "browser",
   "title": "Traffic",
   "uid": "fg6w9r98s2nlsb",
-  "version": 2,
+  "version": 3,
   "weekStart": ""
 }
