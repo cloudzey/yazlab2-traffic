@@ -106,6 +106,7 @@ def apply_incident(t, state):
 
 
 def main():
+    print(f"[sim-bridge] başladı: run_id={RUN_ID} senaryo={SCENARIO} seed={SEED} mod={MODE} step_sleep={STEP_SLEEP} gui={USE_GUI}")
     out_dir = os.path.join(RESULTS_DIR, RUN_ID)
     os.makedirs(out_dir, exist_ok=True)
     cmd = ["sumo-gui" if USE_GUI else "sumo", "-n", NET, "-r", ROUTES, "--seed", str(SEED),
