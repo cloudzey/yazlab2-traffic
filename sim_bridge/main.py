@@ -157,7 +157,10 @@ def main():
                 break
             if c.get("run_id") != RUN_ID or MODE != "adaptive":
                 continue
-            tls, plan = c["junction_id"], c["target_plan"]
+            tls, plan = c.get("junction_id"), c.get("target_plan")
+            if tls not in info or plan not in info[tls]["plans"]:
+                print(f"[sim-bridge] t={t:.0f}: UYARI geçersiz kontrol atlandı (junction={tls}, plan={plan})")
+                continue
             traci.trafficlight.setProgram(tls, info[tls]["plans"][plan])
             ack = dict(c, t_applied_ms=kio.now_ms(), sim_time_applied=t, success=True)
             kio.send_json(producer, T_ACK, ack, key=tls)
