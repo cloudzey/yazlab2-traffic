@@ -54,3 +54,38 @@ Koşu: `surge1` (fixed), karşılaştırma: `dev19841` (normal, fixed). Surge: `
 - Surge bitiminden hemen sonra (t=965'ten itibaren) SUMO 11 araç "teleport" etti (`waited too long (yield)`): ışıksız yan bağlantılarda araçlar ana yola 300 sn boyunca giremedi.
 - Ort. bekleme ×2,6 artarken ölçülen kuyruk %40–50 arttı: sensörler yalnızca 3 ışıklı kavşağın girişlerini ölçtüğü için ışıksız yan bağlantılardaki bekleme kuyruk metriğine yansımıyor (ölçüm kapsamı sınırı).
 - Tek seed; kesin karşılaştırma deney günlerinde çoklu seed ve adaptive modla yapılacak.
+## Incident (kaza) senaryosu
+
+**Parametreler** (`config/scenarios.yaml`, `incident`):
+
+| Parametre | Değer | Anlamı |
+|---|---|---|
+| edge | `193786250#8` | J2 ile J3 arasında bulvar üzerindeki yol |
+| start / end | 600 / 1200 sn | Kaza 10. dakikada başlar, 10 dakika sürer |
+| speed | 2.0 m/s (~7 km/s) | Normalde ~14 m/s; şerit kapanmasını taklit eder |
+| side_join | 500 araç/saat | Aynı sırada yan yoldan artan katılım |
+
+**Gerekçe:** Gerçek bir kazada yol tamamen kapanmaz, araçlar yavaşça geçer. Hızı düşürmek kapasite kaybını
+taklit etmenin en basit yolu. Yan yoldan katılım, kazadan kaçıp alternatif güzergâha yönelen trafiği
+temsil eder. Sabit plan bu durumdan habersiz 39/39 vermeye devam ettiği için adaptive kontrolün farkının
+en net görüleceği senaryo budur.
+
+**Gözlem (sumo-gui, Güngör):** 600. sn'de INCIDENT başladı mesajı geldi. Kazalı yolda araçlar yavaşladı,
+arkasında oluşan kuyruk bulvar boyunca J2'ye doğru taştı (iki şerit dolu). Ağdaki eşzamanlı araç sayısı
+~260'tan ~290'a çıktı. 1200. sn'de INCIDENT bitti.
+
+**Ön koşu sonuçları (inc1, fixed, Zeynep)** normal koşuyla (dev19841) karşılaştırma:
+
+| Kavşak | Normal: önce / sırasında / sonra | Incident: önce / sırasında / sonra | Max kuyruk |
+|---|---|---|---|
+| J2 | 4,0 / 13,0 / 13,7 | 4,2 / 27,2 / 29,7 | 39 → 50 |
+| J3 | 7,0 / 9,1 / 15,1 | 7,6 / 12,8 / 18,2 | 22 → 30 |
+| J4 | ~2,5 | ~2,5 (etkisiz) | — |
+
+(Kuyruk = 10 sn pencere ortalaması, araç. "Önce/sırasında/sonra" = 0–600 / 600–1200 / 1200–1800 sn.)
+
+Tripinfo: ortalama bekleme 40,5 → 68,5 sn (×1,7), ortalama yolculuk 141 → 173 sn. Teleport yok.
+
+**Bulgu:** J2'nin kuyruğu kaza bittikten sonra da düşmüyor (27,2 → 29,7). Sabit plan kaza sırasında
+biriken kuyruğu eritemiyor. Adaptive kontrolün (bulvara Plan B) en büyük farkı bu dönemde beklenir.
+J4 kazanın akış yönünde değil, etkilenmiyor.
