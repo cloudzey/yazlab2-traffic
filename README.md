@@ -20,3 +20,7 @@ Gereksinimler: Docker Desktop (çalışır durumda), Python 3.13, Git. Komutlar 
 
 Testler: `pytest` (karar mantığı testleri).
 Sonuç analizi: `python analysis/parse_results.py results/` (fixed/adaptive karşılaştırma tablosu; numpy, pandas, matplotlib gerekir).
+**Önemli:** `decision`, `sink`, `spark_job` veya `sim_bridge` kodu değiştiğinde (ör. bir PR merge'ünden
+sonra) koşudan önce imajları yeniden derle: `docker compose build` ve `docker compose build sim-bridge`.
+Kod imajın içine kopyalandığı için derlenmeden yapılan koşular eski kodu çalıştırır.
+sim-bridge `sim` profilinde olduğu için `docker compose build` onu atlar; ayrıca derlenmesi gerekir.
