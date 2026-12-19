@@ -27,12 +27,13 @@ def main():
     ap.add_argument("--warmup", type=int, default=45, help="Spark ayağa kalkma bekleme süresi (sn)")
     ap.add_argument("--force", action="store_true", help="bitmiş koşuları da yeniden çalıştır")
     ap.add_argument("--net", default=None)
+    ap.add_argument("--tag", default="", help="ayar turu etiketi, örn. _r1 (RUN_ID benzersiz kalsın)")
     a = ap.parse_args()
 
     dot = dotenv_values(".env")
     net = a.net or dot.get("SUMO_NET", "sumo/data/net.net.xml")
     for scenario, seed, mode in itertools.product(a.scenarios, a.seeds, a.modes):
-        run_id = f"{scenario}_{mode}_s{seed}"
+        run_id = f"{scenario}_{mode}_s{seed}{a.tag}"
         if os.path.exists(f"results/{run_id}/run_info.json") and not a.force:
             print(f"[atla] {run_id} zaten var")
             continue

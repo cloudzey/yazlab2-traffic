@@ -1,6 +1,6 @@
 import yaml
 from decision.logic import JunctionState, decide, next_level
-cfg = yaml.safe_load(open("config/thresholds.yaml", encoding="utf-8"))
+cfg = {"high_enter": {"avg_queue": 10, "avg_waiting": 20}, "high_exit": {"avg_queue": 6, "avg_waiting": 12}, "low": {"avg_queue": 3, "avg_waiting": 8}, "consecutive_windows": 3, "min_control_interval": 60}  # sabit test eşikleri: ayar yapılınca testler bozulmasın
 
 def w(end, q, wt, p0=0, p1=0):
     return {"window_end": end, "avg_queue": q, "avg_waiting": wt, "avg_queue_p0": p0, "avg_queue_p1": p1}
@@ -27,3 +27,11 @@ def test_c_when_p1_bigger():
     st = JunctionState()
     for t in (10, 20): decide(st, w(t, 12, 25, 2, 9), cfg)
     assert decide(st, w(30, 12, 25, 2, 9), cfg) == "C"
+
+
+def test_margin_blocks_pingpong():
+    c = dict(cfg, switch_margin=0.2)
+    st = JunctionState(); st.plan = "B"
+    for t in (10, 20): decide(st, w(t, 12, 25, 10, 11), c)
+    assert decide(st, w(30, 12, 25, 10, 11), c) is None   # p1 sadece %10 büyük -> B'de kal
+    assert decide(st, w(40, 12, 25, 10, 13), c) == "C"    # %30 büyük -> C'ye geç
