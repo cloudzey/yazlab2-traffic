@@ -12,6 +12,7 @@ import pandas as pd
 
 LOWER_BETTER = ["waiting_time_mean", "time_loss_mean", "travel_time_mean", "stops_mean", "queue_mean"]
 HIGHER_BETTER = ["throughput", "mean_speed"]
+TUNING_SEEDS = {9}   # ayar (tuning) seed'i: summary_runs.csv'de görünür, final özetine (summary.csv) girmez
 
 
 def parse_tripinfo(path):
@@ -70,6 +71,7 @@ def main(res):
     runs = pd.DataFrame([r for r in rows if r])
     runs.to_csv(os.path.join(res, "summary_runs.csv"), index=False)
 
+    runs = runs[~runs["seed"].isin(TUNING_SEEDS)]   # sonuçlara göre ayar suçlamasını önler
     metrics = LOWER_BETTER + HIGHER_BETTER
     g = runs.groupby(["scenario", "mode"])[metrics].agg(["mean", "std"])
     out = []
