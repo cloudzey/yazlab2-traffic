@@ -40,7 +40,14 @@ def decide(state, m, cfg):
     target = None
     if state.level == "high" and state.high_count >= cfg["consecutive_windows"] and waited_enough:
         # hangi yeşil fazın şeritlerinde kuyruk daha büyük -> o faza uzun yeşil veren plan
-        target = "B" if m.get("avg_queue_p0", 0) >= m.get("avg_queue_p1", 0) else "C"
+        p0, p1 = m.get("avg_queue_p0", 0), m.get("avg_queue_p1", 0)
+        k = 1 + cfg.get("switch_margin", 0.0)   # ping-pong freni: B<->C için diğer taraf belirgin büyük olmalı
+        if state.plan == "B":
+            target = "C" if p1 > p0 * k else "B"
+        elif state.plan == "C":
+            target = "B" if p0 > p1 * k else "C"
+        else:
+            target = "B" if p0 >= p1 else "C"
     elif state.level == "low" and state.plan != "A" and waited_enough:
         target = "A"
 

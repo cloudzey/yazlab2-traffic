@@ -11,3 +11,4 @@ low:                   # "low" için ikisi de sağlanmalı
   avg_waiting: 8
 consecutive_windows: 3   # N: üst üste kaç "high" pencere sonrası plan değişir
 min_control_interval: 60   # sim-sn: aynı kavşakta iki plan değişimi arası en az süre
+switch_margin: 0.0         # B<->C geçişi için diğer fazın kuyruğu en az %20 büyük olmalı
