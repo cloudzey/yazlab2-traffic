@@ -9,7 +9,7 @@
 Gereksinimler: Docker Desktop (çalışır durumda), Python 3.13, Git. Komutlar PowerShell içindir.
 
 1. **Ortam dosyasını hazırla:** `Copy-Item .env.example .env`. İçindeki `TLS_IDS`, haritadaki 3 trafik ışığı kavşağıdır; haritayı değiştirmediysen dokunma. `DRY_RUN` değişkenini `.env` içine **yazma**.
-2. **Python ortamını kur:** `py -3.13 -m venv .venv`, sonra `.\.venv\Scripts\Activate.ps1` ve `pip install confluent-kafka python-dotenv pyyaml eclipse-sumo traci sumolib pytest`.
+2. **Python ortamını kur:** `py -3.13 -m venv .venv`, sonra `.\.venv\Scripts\Activate.ps1` ve `pip install confluent-kafka python-dotenv pyyaml eclipse-sumo traci sumolib pytest`. numpy pandas matplotlib.
 3. **Altyapıyı başlat:** `docker compose up -d kafka kafka-init kafka-ui clickhouse grafana`. Kafka, Kafka UI (http://localhost:8080), ClickHouse ve Grafana (http://localhost:3000, admin/admin) kalkar; `kafka-init` topic'leri açıp kapanır (`exited (0)` normaldir).
 4. **İmajları derle:** `docker compose build`. Spark dışındaki servislerin (decision, sink, sim-bridge) Docker imajlarını hazırlar.
 5. **Trafik rotalarını üret:** `python scripts/gen_routes.py --net sumo/data/net.net.xml --scenario normal --seed 1 --out sumo/routes`. Seçilen senaryo için SUMO route dosyalarını `sumo/routes/` altına yazar (git'e girmez, her makinede üretilir).
@@ -19,3 +19,4 @@ Gereksinimler: Docker Desktop (çalışır durumda), Python 3.13, Git. Komutlar 
 9. **Durdur:** `docker compose down` (veriler silinmez).
 
 Testler: `pytest` (karar mantığı testleri).
+Sonuç analizi: `python analysis/parse_results.py results/` (fixed/adaptive karşılaştırma tablosu; numpy, pandas, matplotlib gerekir).
