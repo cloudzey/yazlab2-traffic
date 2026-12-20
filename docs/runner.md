@@ -48,3 +48,4 @@ Bir koşu ≈ 8 dk (1800 sim-sn × 0,2 sn + Spark warmup + başlatma). 18 final 
   `docker compose build sim-bridge` yapılmalı; aksi halde container eski kodu çalıştırır.
 - Komut, Docker Desktop açıkken PowerShell'den çalıştırılmalı.
 - Rota dosyaları `sumo/routes/<senaryo>_s<seed>_*.rou.xml` yoksa sim-bridge `SUMO_ROUTES` hatası verir.
+- Her koşudan önce runner Kafka topic'lerini silip yeniden oluşturur ve o RUN_ID'nin ClickHouse satırlarını siler. Spark ve consumer'lar Kafka'yı en baştan (earliest) okuyup RUN_ID'ye göre filtrelediği için, aksi halde `--force` ile tekrarlanan bir koşu önceki denemenin mesajlarını da işlerdi. Test: aynı koşu `--force` ile iki kez çalıştırıldığında `raw_events` 5400 satır (10800 değil).
