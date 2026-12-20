@@ -12,7 +12,7 @@ import pandas as pd
 
 LOWER_BETTER = ["waiting_time_mean", "time_loss_mean", "travel_time_mean", "stops_mean", "queue_mean"]
 HIGHER_BETTER = ["throughput", "mean_speed"]
-TUNING_SEEDS = {9}   # ayar (tuning) seed'i: summary_runs.csv'de görünür, final özetine (summary.csv) girmez
+TUNING_SEEDS = {9, 10}   # ayar (tuning) seed'i: summary_runs.csv'de görünür, final özetine (summary.csv) girmez
 
 
 def parse_tripinfo(path):

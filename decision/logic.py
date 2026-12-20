@@ -48,6 +48,8 @@ def decide(state, m, cfg):
             target = "B" if p0 > p1 * k else "C"
         else:
             target = "B" if p0 >= p1 else "C"
+        if cfg.get("bc_via_a", False) and {state.plan, target} == {"B", "C"}:
+            target = "A"   # B<->C doğrudan geçiş yok: önce A'ya dön, kuyruk dengelensin
     elif state.level == "low" and state.plan != "A" and waited_enough:
         target = "A"
 

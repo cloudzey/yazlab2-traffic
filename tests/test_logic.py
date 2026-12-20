@@ -35,3 +35,13 @@ def test_margin_blocks_pingpong():
     for t in (10, 20): decide(st, w(t, 12, 25, 10, 11), c)
     assert decide(st, w(30, 12, 25, 10, 11), c) is None   # p1 sadece %10 büyük -> B'de kal
     assert decide(st, w(40, 12, 25, 10, 13), c) == "C"    # %30 büyük -> C'ye geç
+
+
+def test_bc_via_a():
+    c = dict(cfg, bc_via_a=True)
+    st = JunctionState(); st.plan = "B"
+    for t in (10, 20): decide(st, w(t, 12, 25, 2, 9), c)
+    assert decide(st, w(30, 12, 25, 2, 9), c) == "A"    # B'den C'ye doğrudan değil, önce A
+    st2 = JunctionState(); st2.plan = "B"
+    for t in (10, 20): decide(st2, w(t, 12, 25, 2, 9), cfg)
+    assert decide(st2, w(30, 12, 25, 2, 9), cfg) == "C"  # bayrak kapalıyken eski davranış
