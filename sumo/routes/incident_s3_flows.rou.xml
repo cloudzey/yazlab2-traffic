@@ -1,0 +1,3 @@
+<routes>
+    <flow id="side_join" from="206145868#7" to="171298028#2" begin="400" end="1000" vehsPerHour="500" departLane="best" departSpeed="max"/>
+</routes>
