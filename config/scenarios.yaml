@@ -1,6 +1,6 @@
 # Senaryo tanımları. Kenar (edge) id'leri sumo/data/net.net.xml ağından alındı (docs/scenarios.md).
 sim_end: 1800            # simülasyon süresi (sn). Tüm koşularda AYNI.
-background_period: 0.8   # randomTrips: her 2.5 sn'de 1 araç (küçük sayı = daha yoğun)
+background_period: 0.8   # randomTrips: her 0.8 sn'de 1 araç (küçük sayı = daha yoğun)
 
 scenarios:
   normal:
