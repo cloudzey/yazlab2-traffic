@@ -253,6 +253,13 @@ v1'de normal trafikte bile koşu başına 24–28 plan değişimi yapılmış; t
 
 Uçtan uca gecikme, SUMO'da ölçümün üretilmesinden kararın SUMO'da uygulanmasına kadar geçen gerçek zamandır. Aşama ölçümünde (`docs/latency_notes.md`) bu sürenin yaklaşık %78'i Spark aşamasında (10 sim-sn'lik pencerenin kapanması, 5 sim-sn'lik watermark ve mikro-batch işleme), %21'i karar servisinde (çoğunlukla Kafka yoklama aralığı), %1'i TraCI ile uygulamada geçmiştir. Simülasyon gerçek zamanın yaklaşık 5 katı hızda ilerlediğinden (`STEP_SLEEP` = 0,2), 12 sn'lik gecikme simülasyonda yaklaşık 52 sn'ye karşılık gelir. Veri akışı tüm koşularda kesintisizdir (saniyede ≈ 13 kayıt; 3 kavşak × 5 sim-adım/sn ile uyumlu).
 
+### 7.5 Gösterge paneli
+
+![Grafana gösterge paneli](figures/grafana_dashboard.png)
+
+*Kaza senaryosunda (tohum 1, adaptif) koşu sırasında Grafana gösterge paneli.*
+
+Panel, seçilen `run_id` için 5 sn'de bir yenilenir. Üst sırada üç kavşağın anlık kuyruğu, ortalama beklemesi ve seçili sinyal planı (A mavi, B turuncu, C yeşil) yer alır. Orta sırada 10 sn'lik pencere ortalamasıyla kuyruklar ve her kararın uçtan uca gecikmesi (bu koşuda 10–17 sn) gösterilir. Alt sırada plan değişikliklerinin zaman çizelgesi, her kararın kavşak, plan, seviye ve gecikmesini listeleyen kontrol olayları tablosu ve saniyede işlenen kayıt sayısı (≈ 13, kesintisiz) bulunur. Plan çizelgesinde J3'ün B ve C arasındaki salınımı (bkz. 8.2) doğrudan görülebilmektedir.
 ## 8. Tartışma
 
 ### 8.1 Bulguların yorumu
