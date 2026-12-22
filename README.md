@@ -1,4 +1,209 @@
 # yazlab2-traffic
+# Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi
+
+**Zeynep Güngör, Zeynep Bulut** · Bilişim Sistemleri Mühendisliği, Kocaeli Üniversitesi
+Yazılım Geliştirme Laboratuvarı I — Proje II
+
+## 1. Problem Tanımı ve Amaç
+
+Kentsel kavşaklarda yaygın olarak kullanılan sabit zamanlı sinyal planları, yeşil süreleri önceden belirlenmiş bir döngü içinde dağıtır ve anlık trafik durumunu dikkate almaz. Bir yönde ani talep artışı, bir yolda kapasite kaybı ya da yan yoldan yoğun katılım gibi durumlarda plan değişmediğinden kuyruklar uzar; birbirine yakın kavşaklarda bu etki zincirleme olarak büyür.
+
+Bu projede, bağlantılı kavşaklardan elde edilen trafik verisini yakın gerçek zamanlı olarak işleyen ve yoğunluk belirli eşikleri aştığında önceden tanımlanmış sinyal planlarından uygun olanı otomatik olarak devreye alan bir prototip sistem geliştirilmiştir. Karar mekanizması makine öğrenmesi kullanmaz; kuyruk uzunluğu ve bekleme süresi gibi ölçülebilir göstergelere dayanan, açıklanabilir eşik kurallarıyla çalışır.
+
+Projenin iki amacı vardır:
+
+1. Eşik tabanlı adaptif kontrolün, aynı trafik talebi altında sabit zamanlı kontrole kıyasla bekleme süresi, kuyruk uzunluğu, seyahat süresi ve tamamlanan yolculuk sayısı üzerindeki etkisini ölçmek.
+2. SUMO, Apache Kafka, Spark Structured Streaming, ClickHouse ve Grafana bileşenlerinden oluşan veri işleme hattının ölçümden sinyal değişikliğine kadar oluşturduğu gecikmeyi ve bu gecikmenin hangi aşamada ortaya çıktığını belirlemek.
+
+## 2. Çalışma Alanı ve Yol Ağı
+
+### 2.1 Konum
+
+Simülasyon alanı olarak İzmit'te (Kocaeli) Gazi Mustafa Kemal Bulvarı'nın Mehmet Ali Paşa ile Yenişehir arasında kalan kesimi seçilmiştir (merkez 40,7678 K, 29,9545 D; yaklaşık 1,8 km × 0,8 km). Bu kesimde aynı ana arter üzerinde art arda dizilmiş sinyalize kavşaklar bulunur ve kavşaklar arası mesafe 200–450 m'dir. Bu yakınlık nedeniyle bir kavşakta oluşan kuyruk komşu kavşağın akışını doğrudan etkiler. Bulvarın Adnan Menderes Bulvarı gibi yan arterlerden katılım alması, ani talep ve yan yoldan katılım senaryolarının kurgulanmasına elverişlidir. Karmaşık geometriye sahip büyük kavşaklar (Kandıra Yolu kesişimi, D100 bağlantıları) ağın sade tutulması için alan dışında bırakılmıştır.
+
+### 2.2 Veri kaynağı ve ağın oluşturulması
+
+Yol geometrisi [OpenStreetMap](https://www.openstreetmap.org)'ten (ODbL lisansı) alınmış (`sumo/data/map.osm`) ve SUMO'nun `netconvert` aracıyla simülasyon ağına (`sumo/data/net.net.xml`) dönüştürülmüştür.
+
+| Seçenek | Amaç |
+|---|---|
+| `--junctions.join`, `--tls.join` | Refüjlü bulvarda iki yönün düğümlerini tek kavşak ve tek sinyal kontrolcüsünde birleştirmek |
+| `--tls.guess-signals`, `--tls.default-type static` | Trafik ışıklarını tanımak, sabit zamanlı plan üretmek |
+| `--keep-edges.by-vclass passenger`, `--remove-edges.isolated` | Yalnızca otomobil yollarını tutmak, bağlantısız parçaları kaldırmak |
+| `--geometry.remove`, `--no-turnarounds.tls` | Geometriyi sadeleştirmek, ışıklı kavşaklarda U dönüşünü kapatmak |
+
+### 2.3 Kontrol edilen kavşaklar
+
+Bulvar üzerinde art arda yer alan üç sinyalize kavşak seçilmiştir. Üçünde de faz yapısı aynıdır: faz 0 bulvar yeşil, faz 1 sarı, faz 2 yan yol yeşil, faz 3 sarı. `netconvert`'in ürettiği bu sabit plan, deneylerde sabit zamanlı kontrolün temelidir (Plan A). Ağın batı ucundaki üç kollu sinyalize kavşak kontrol dışında bırakılmıştır.
+
+| Kavşak | Konum | Çevrim | Faz süreleri (sn) |
+|---|---|---|---|
+| J2 | Mehmet Ali Paşa, bulvar × yan sokaklar | 90 sn | 39 / 6 / 39 / 6 |
+| J3 | Bulvar × Adnan Menderes Bulvarı | 90 sn | 39 / 6 / 39 / 6 |
+| J4 | Yenişehir, bulvar × yan sokaklar | 90 sn | 42 / 3 / 42 / 3 |
+
+![Çalışma koridoru](figures/koridor.png)
+
+*Şekil 1. Çalışma koridorunun şematik gösterimi (ölçeksiz): kontrol edilen kavşaklar, aralarındaki mesafeler ve senaryo olaylarının konumu.*
+
+## 3. Trafik Talebi ve Senaryolar
+
+### 3.1 Talebin üretilmesi
+
+Gerçek trafik sayım verisi kullanılmamış, talep tekrarlanabilir olması için sentetik olarak üretilmiştir. `scripts/gen_routes.py` her senaryo ve tohum (seed) için iki rota dosyası üretir:
+
+- **Arka plan trafiği** (`<senaryo>_s<seed>_bg.rou.xml`): SUMO'nun `randomTrips` aracıyla ağ genelinde rastgele başlangıç–bitiş noktaları arasında her 0,8 saniyede bir araç (≈ 4500 araç/saat).
+- **Senaryo akışları** (`<senaryo>_s<seed>_flows.rou.xml`): senaryoya özgü, belirli bir kaynaktan belirli bir hedefe, belirli zaman aralığında tanımlı akışlar.
+
+Aynı tohum her seferinde aynı araçları üretir. Sabit zamanlı ve adaptif koşular aynı rota dosyalarını kullandığından iki yöntem birebir aynı talep altında karşılaştırılır. Tüm senaryolar 1800 simülasyon saniyesi (30 dk) sürer. Parametreler `config/scenarios.yaml` dosyasındadır.
+
+### 3.2 Senaryolar
+
+- **Normal:** Yalnızca arka plan trafiği; referans durum.
+- **Ani talep (surge):** 300–900. saniyeler arasında bulvar boyunca batıdan doğuya saatte 1100 araçlık ek akış. Mesai çıkışı ya da etkinlik sonrasında tek yönde oluşan yığılmayı temsil eder; 10 dakikada yaklaşık 184 ek araç bulvar fazlarına yük bindirir.
+- **Kaza (incident):** J2 ile J3 arasındaki bulvar kesiminde (`193786250#8`) 600–1200. saniyeler arasında azami hız 2 m/s'ye düşürülür (normalde ≈ 14 m/s). Yol kapanmaz, araçlar yavaşça geçer; şerit kapanmasından kaynaklanan kapasite kaybını temsil eder. Ayrıca 400–1000. saniyeler arasında Adnan Menderes Bulvarı'ndan saatte 500 araçlık katılım vardır.
+
+| Senaryo | Olay | Zaman (sn) | Ek talep | Beklenen etki |
+|---|---|---|---|---|
+| Normal | — | — | — | — |
+| Ani talep | Bulvarda batı→doğu ek akış | 300–900 | 1100 araç/sa | J2–J4 bulvar fazı |
+| Kaza | Bulvarda hız 2 m/s | 600–1200 | — | J2 |
+| | Adnan Menderes'ten katılım | 400–1000 | 500 araç/sa | J3 yan yol fazı |
+
+Sabit zamanlı ön denemede kaza senaryosu J2'deki ortalama kuyruğu kaza süresince yaklaşık iki katına çıkarmış, kuyruk kaza bittikten sonra da azalmamıştır. J4 kazanın akış yönünde olmadığından etkilenmemiştir.
+
+## 4. Sistem Mimarisi
+
+![Sistem mimarisi](figures/mimari.png)
+
+*Şekil 2. Sistem mimarisi ve veri akışı. Kahverengi oklar kontrol döngüsünü, kesikli ok uygulama onayını gösterir.*
+
+Sistem, Docker Compose ile birlikte başlatılan bağımsız servislerden oluşur. Analiz ve kontrol katmanları ayrıdır: Spark yalnızca gösterge hesaplar, sinyal kararları ayrı bir karar servisinde verilir. Servisler birbirleriyle yalnızca Kafka konuları üzerinden haberleşir.
+
+| Topic | Üreten | Tüketen | İçerik |
+|---|---|---|---|
+| `traffic.raw` | sim-bridge | Spark, sink | Kavşak başına saniyelik ölçümler |
+| `traffic.metrics` | Spark | karar servisi, sink | 10 sn pencere göstergeleri |
+| `traffic.control` | karar servisi | sim-bridge | Kavşak ve hedef plan |
+| `traffic.control_ack` | sim-bridge | sink | Uygulanan karar ve zaman damgaları |
+
+- **sim-bridge** (`sim_bridge/`): SUMO'yu TraCI ile adım adım çalıştırır. Her simülasyon saniyesinde her kavşak için kuyruk, bekleme, hız, doluluk, araç sayısı, faz bazında kuyruk ve aktif planı `traffic.raw`'a yazar. Adaptif modda `traffic.control`'ü dinler, planı TraCI ile uygular ve `traffic.control_ack` yayınlar. Sabit modda kontrol mesajlarını yok sayar, böylece iki modda hattın yükü aynı kalır. Geçersiz bir kontrol mesajı simülasyonu durdurmaz, uyarı olarak atlanır.
+- **Spark Structured Streaming** (`spark_job/`): Her kavşak için 10 saniyelik simülasyon zamanı pencerelerinde ortalama/en yüksek kuyruk, ortalama bekleme, hız, doluluk ve faz bazında kuyruk hesaplar. Geç gelen kayıtlar için 5 saniyelik watermark kullanır.
+- **Karar servisi** (`decision/`): Pencere göstergelerine eşik kurallarını uygular (Bölüm 5).
+- **sink** (`sink/`): Dört topic'i ClickHouse'taki `raw_events`, `window_metrics` ve `control_events` tablolarına saniyede bir toplu yazar.
+- **Grafana** (`grafana/`): Üç kavşağın anlık kuyruk ve beklemesi, seçili plan, pencere ortalamaları, kontrol zaman çizelgesi, uçtan uca gecikme ve kayıt/sn panelleri. Dashboard otomatik yüklenir.
+
+**Yapılandırma ve tekrarlanabilirlik:** Kafka adresi, topic adları, kavşak kimlikleri, eşikler ve senaryolar kod içine gömülmemiştir; `.env`, `config/thresholds.yaml` ve `config/scenarios.yaml`'dan okunur. Her koşu benzersiz bir `RUN_ID` ile çalışır; servisler yalnızca kendi koşularının mesajlarını işler. Deney koşucusu (`scripts/run_experiments.py`, bkz. `docs/runner.md`) her koşu için senaryo, mod ve tohumu ortam değişkeni olarak vererek servisleri yeniden başlatır; Docker Compose kabuktaki değişkeni `.env`'dekine tercih ettiğinden koşular elle yapılandırma gerekmeden sırayla yürür. Mesajlara her aşamada eklenen zaman damgaları (ölçüm, pencere, karar, uygulama), uçtan uca gecikmenin aşamalara ayrılarak ölçülmesini sağlar.
+
+## 5. Eşik Tabanlı Karar Mantığı
+
+### 5.1 Yoğunluk seviyeleri ve hysteresis
+
+Karar servisi her kavşak ve her 10 sn'lik pencere için ortalama kuyruk `q` (araç) ve ortalama bekleme `w` (sn) değerlerine bakar. Her kavşak **düşük**, **orta** ya da **yüksek** seviyededir. Yüksek seviyeye girmek ve çıkmak için farklı eşikler kullanılır (hysteresis); böylece göstergeler tek bir eşik etrafında dalgalandığında seviye sürekli değişmez.
+
+- **Yüksek seviyeye giriş:** `q ≥ q_gir` **veya** `w ≥ w_gir`
+- **Yüksek seviyeden çıkış:** `q ≤ q_çık` **ve** `w ≤ w_çık`; çıkıştan sonra seviye düşük ya da orta olur
+- **Düşük seviye:** `q ≤ q_düş` **ve** `w ≤ w_düş`
+- Diğer tüm durumlar **orta** seviyedir
+
+| Parametre | v1 (başlangıç) | v2 (final) | Anlam |
+|---|---|---|---|
+| `q_gir` / `w_gir` | 10 / 20 | **19 / 30** | Yüksek seviyeye giriş (araç / sn) |
+| `q_çık` / `w_çık` | 6 / 12 | **12 / 20** | Yüksek seviyeden çıkış |
+| `q_düş` / `w_düş` | 3 / 8 | **11 / 12** | Düşük seviye |
+| `N` (`consecutive_windows`) | 3 | 3 | Plan değişimi için ardışık yüksek pencere sayısı |
+| `T_min` (`min_control_interval`) | 60 | 60 | Aynı kavşakta iki plan değişimi arası en kısa süre (sim-sn) |
+
+Final değerler `config/thresholds.yaml` dosyasında, `thresholds-v2` etiketiyle dondurulmuştur.
+
+### 5.2 Sinyal planları
+
+Plan B bulvar yeşilini 12 sn uzatıp yan yolunkini aynı miktarda kısaltır; Plan C tersini yapar. Sarı süreler ve 90 sn'lik çevrim tüm planlarda korunur (`sumo/tls/plans.add.xml`). Çevrimin sabit tutulması, adaptif kontrolün kazancının çevrimin uzamasından değil, yeşilin yönler arasında yeniden dağıtılmasından gelmesini güvence altına alır.
+
+| Plan | Öncelik | J2, J3 (sn) | J4 (sn) |
+|---|---|---|---|
+| A (temel) | Eşit | 39 / 6 / 39 / 6 | 42 / 3 / 42 / 3 |
+| B | Bulvar | 51 / 6 / 27 / 6 | 54 / 3 / 30 / 3 |
+| C | Yan yol | 27 / 6 / 51 / 6 | 30 / 3 / 54 / 3 |
+
+### 5.3 Karar algoritması (`decision/logic.py`)
+
+Her yeni pencere için her kavşakta:
+
+1. `q` ve `w` ile yoğunluk seviyesi güncellenir (5.1).
+2. Seviye yüksekse ardışık yüksek pencere sayacı artırılır, değilse sıfırlanır.
+3. Son plan değişiminden bu yana en az `T_min` sim-sn geçip geçmediğine bakılır.
+4. Seviye yüksek, sayaç ≥ `N` ve süre dolmuşsa iki yeşil fazın şeritlerindeki ortalama kuyruklar karşılaştırılır: bulvar fazınınki büyük ya da eşitse **Plan B**, yan yolunki büyükse **Plan C** hedeflenir.
+5. Seviye düşük, mevcut plan A değil ve süre dolmuşsa **Plan A**'ya dönülür.
+6. Orta seviyede plan değişmez. Hedef mevcut plandan farklıysa karar `traffic.control`'e yayınlanır, değişim zamanı kaydedilir ve sayaç sıfırlanır.
+
+`N` kısa süreli dalgalanmalara tepki verilmesini, `T_min` planların çok sık değişmesini, hysteresis de seviyenin eşik etrafında titremesini engeller.
+
+### 5.4 Eşiklerin belirlenmesi
+
+Başlangıç eşikleriyle (v1) J3 normal trafikte bile sık plan değiştiriyordu; J3'ün medyan kuyruğu giriş eşiğinin üzerindeydi. Bu yüzden eşikler, sabit zamanlı koşuların 10 sn'lik pencere göstergelerinden kalibre edildi (ilk 300 sn ısınma olarak dışarıda bırakıldı; senaryo ve kavşak başına p50/p90/p95). Giriş eşiği normal trafikte nadiren (≈ p90–p95), bozulma senaryolarında sık aşılacak şekilde seçildi. Bekleme süresi normal ile bozulmuş durumları kuyruktan zayıf ayırdığı için bekleme eşikleri yüksek tutuldu; karar ağırlıklı olarak kuyruğa dayanıyor. Yüzdelik tabloları `docs/calibration.md` dosyasındadır.
+
+Ayar yalnızca final deneylerde kullanılmayan tohumlar (9, 10) üzerinde yapıldı ve her değişikliğin kabul ölçütü denemeden önce yazıldı (`docs/tuning_log.md`). İki ek kural da denendi: (i) B↔C geçişini diğer fazın kuyruğunun belirli oranda büyük olmasına bağlamak (`switch_margin`), (ii) B↔C doğrudan geçişini yasaklayıp önce A'ya dönmek (`bc_via_a`). Birincisinin ölçülebilir etkisi olmadı. İkincisi ani talep senaryosunda tepkiyi geciktirip performansı düşürdüğü için önceden belirlenen ölçüte göre reddedildi. Final sistemde ikisi de kapalıdır.
+
+## 6. Deneysel Tasarım
+
+**Karşılaştırılan yöntemler:**
+- **Sabit zamanlı:** Tüm kavşaklar Plan A ile çalışır. Veri hattı ve karar servisi çalışmaya devam eder ama sim-bridge kararları uygulamaz.
+- **Adaptif:** Karar servisinin kararları Bölüm 5'teki kurallarla uygulanır.
+
+**Koşu matrisi:** 3 senaryo × 2 yöntem × 3 tohum (1, 2, 3) = **18 koşu**. Ayar tohumları (9, 10) final sonuçlarına girmez (`analysis/parse_results.py` içinde `TUNING_SEEDS`).
+
+**Adil karşılaştırma koşulları:**
+- Aynı senaryo ve tohum için iki yöntem aynı rota dosyalarını kullanır; yüklenen araç sayısının eşit olduğu doğrulandı.
+- Ağ, sinyal planları ve simülasyon süresi (1800 sn) tüm koşularda aynıdır.
+- Her simülasyon saniyesinden sonra 0,2 sn gerçek zaman beklenir (`STEP_SLEEP`); kararların simülasyona yakın gerçek zamanlı dönebilmesi için hatta zaman tanır, tüm koşularda aynıdır.
+- Adaptif sonuç veri hattı gecikmesine bağlı olduğundan tüm final koşuları aynı bilgisayarda yapıldı.
+- Her koşu yeni bir `RUN_ID` ile, servisler yeniden başlatılarak yürütüldü; kod değişikliğinden sonra imajlar yeniden derlendi.
+
+**Metrikler:**
+
+| Tür | Metrik | Tanım |
+|---|---|---|
+| Trafik | Bekleme süresi | Araç başına ortalama bekleme (sn), **tüm araçlar** |
+| | Zaman kaybı | Serbest akışa göre araç başına kayıp (sn) |
+| | Seyahat süresi | Varan araçların ortalama yolculuk süresi (sn) |
+| | Throughput | Simülasyon süresinde varan araç sayısı |
+| | Duruş sayısı | Araç başına ortalama duruş |
+| | Kuyruk | Kavşak başına ortalama kuyruk (araç) |
+| | Ortalama hız | Ağdaki ortalama hız (m/s) |
+| Sistem | Uçtan uca gecikme | Ölçümden plan uygulamasına geçen süre (ms) |
+| | Aşama gecikmeleri | Spark, karar ve uygulama aşamalarının payları |
+| | Kayıt/sn | Saniyede işlenen ham kayıt sayısı |
+
+Simülasyon sonunda hâlâ yolda olan araçlar da `tripinfo.xml`'e yazdırılır (`arrival = -1`). Bekleme süresi bu bitmemiş araçlar dahil tüm araçlardan hesaplanır: yalnızca varanları saymak, yoğun yollarda hiç çıkamayan ve en çok bekleyen araçları istatistikten silerek ölçümü iyimser yapar. Seyahat süresi tanımı gereği yalnızca varan araçlardan hesaplanır. Bu yüzden ana karşılaştırma metriği **bekleme süresidir**. Ayrıntılar: `docs/analiz.md`.
+
+**İyileşme hesabı:** Her senaryo ve metrik için üç tohumun ortalaması alınır. Düşük değerin iyi olduğu metriklerde:
+
+```
+İyileşme (%) = (sabit − adaptif) / sabit × 100
+```
+
+Yüksek değerin iyi olduğu metriklerde (throughput, hız) pay ters çevrilir. Pozitif değer adaptifin daha iyi olduğunu gösterir. Aynı tohumla tekrarlanan adaptif koşularda bekleme süresi yaklaşık ±%5 değiştiği ölçüldüğünden, bu aralıktaki farklar anlamlı kabul edilmez.
+
+## Kullanılan araçlar ve kaynaklar
+
+| Araç | Kullanım |
+|---|---|
+| [SUMO](https://eclipse.dev/sumo/) 1.29 + TraCI | Mikroskobik trafik simülasyonu, sinyal kontrolü |
+| [OpenStreetMap](https://www.openstreetmap.org) (ODbL) | Yol geometrisi |
+| [Apache Kafka](https://kafka.apache.org) 3.9 | Gerçek zamanlı veri akışı |
+| [Apache Spark](https://spark.apache.org) 3.5 Structured Streaming | Pencere tabanlı akış analizi |
+| [ClickHouse](https://clickhouse.com) 24.8 | Zaman serisi depolama |
+| [Grafana](https://grafana.com) 11.2 | Gerçek zamanlı dashboard |
+| Docker Compose | Servis orkestrasyonu |
+| Python: confluent-kafka, PyYAML, pandas, numpy, matplotlib | Servisler ve analiz |
+
+1. P. A. Lopez et al., "Microscopic Traffic Simulation using SUMO," *IEEE ITSC*, 2018.
+2. J. Kreps, N. Narkhede, J. Rao, "Kafka: A Distributed Messaging System for Log Processing," *NetDB*, 2011.
+3. M. Armbrust et al., "Structured Streaming: A Declarative API for Real-Time Applications in Apache Spark," *ACM SIGMOD*, 2018.
+4. M. Haklay, P. Weber, "OpenStreetMap: User-Generated Street Maps," *IEEE Pervasive Computing*, 7(4), 2008.
+5. A. Wegener et al., "TraCI: An Interface for Coupling Road Traffic and Network Simulators," *CNS*, 2008.
+6. F. V. Webster, "Traffic Signal Settings," Road Research Technical Paper No. 39, 1958.
 ## Kullanılan sürümler
 - Spark 3.5.3 (`apache/spark:3.5.3`)
 - Spark-Kafka paketi: `org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3` (Spark ile aynı sürüm olmalı, aksi halde ClassNotFound / NoSuchMethodError hatası alınır)
