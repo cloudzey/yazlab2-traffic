@@ -183,7 +183,7 @@ Simülasyon sonunda hâlâ yolda olan araçlar da `tripinfo.xml`'e yazdırılır
 İyileşme (%) = (sabit − adaptif) / sabit × 100
 ```
 
-Yüksek değerin iyi olduğu metriklerde (throughput, hız) pay ters çevrilir. Pozitif değer adaptifin daha iyi olduğunu gösterir. Aynı tohumla tekrarlanan adaptif koşularda bekleme süresi yaklaşık ±%5 değiştiği ölçüldüğünden, bu aralıktaki farklar anlamlı kabul edilmez.
+Yüksek değerin iyi olduğu metriklerde (throughput, hız) pay ters çevrilir. Pozitif değer adaptifin daha iyi olduğunu gösterir. Adaptif kontrolde kararların zamanlaması veri hattı gecikmesine bağlı olduğundan, aynı tohumla tekrarlanan koşularda bekleme süresi %5–15 arasında değişebilmektedir (bkz. 8.3). Bu nedenle sonuçlar yalnızca üç tohumun ortalamasıyla değil, tohum bazında iyileşmenin yönünün tutarlı olup olmadığıyla birlikte değerlendirilmiştir.
 
 ## 7. Sonuçlar
 
@@ -331,7 +331,7 @@ Gereksinimler: Docker Desktop (çalışır durumda), Python 3.11+ (3.11 ve 3.13 
 8. **Sonucu izle:** `docker compose logs -f spark decision sink` ile servis loglarını izle; Grafana'da `Traffic` dashboard'unda kuyruk grafiğini, Kafka UI'da topic mesajlarını gör. ClickHouse sayımı için: `docker compose exec clickhouse clickhouse-client --user traffic --password traffic -q "SELECT count() FROM traffic.raw_events WHERE run_id='<RUN_ID>'"`.
 9. **Durdur:** `docker compose down` (veriler silinmez).
 
-Testler: `pytest` (karar mantığı testleri).
+Testler: `python -m pytest` (karar mantığı testleri). Düz `pytest` komutu repo kökünü Python yoluna eklemediği için `ModuleNotFoundError` verir.
 Sonuç analizi: `python analysis/parse_results.py results/` (fixed/adaptive karşılaştırma tablosu; numpy, pandas, matplotlib gerekir).
 **Final deneyleri yeniden üretme:** `python scripts/run_experiments.py --seeds 1 2 3` 18 koşuyu sırayla yapar (yaklaşık 2,5 saat; runner her koşudan önce Kafka topic'lerini ve o RUN_ID'nin ClickHouse kayıtlarını temizler). Ardından `python analysis/parse_results.py results/`, `python analysis/make_figures.py results/ figures/` ve `python analysis/system_metrics.py` ile tablolar ve grafikler üretilir. v1 karşılaştırması (`analysis/compare_versions.py`), v1 eşikleriyle alınmış adaptif koşuların `results/_v1_adaptive/` altında bulunmasını gerektirir.
 
