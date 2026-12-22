@@ -185,6 +185,107 @@ Simülasyon sonunda hâlâ yolda olan araçlar da `tripinfo.xml`'e yazdırılır
 
 Yüksek değerin iyi olduğu metriklerde (throughput, hız) pay ters çevrilir. Pozitif değer adaptifin daha iyi olduğunu gösterir. Aynı tohumla tekrarlanan adaptif koşularda bekleme süresi yaklaşık ±%5 değiştiği ölçüldüğünden, bu aralıktaki farklar anlamlı kabul edilmez.
 
+## 7. Sonuçlar
+
+Tüm sonuçlar final eşiklerle (v2) ve Bölüm 6'daki koşu matrisiyle alınmıştır. Tablolar `results/summary.csv`, `docs/final_table.md` ve `docs/system_metrics.md` dosyalarından üretilmiştir.
+
+### 7.1 Veri geçerliliği
+
+Her adaptif koşuda, uygulanan her kararın ait olduğu pencerenin bitişi (`window_end`) ile uygulandığı simülasyon zamanı karşılaştırıldı; uygulama anından ileride bir pencereye ait karar "bayat" sayıldı. Final koşuların tamamında bayat karar sayısı 0'dır ve her koşuda 5400 ham kaydın (1800 sn × 3 kavşak) tamamı işlenmiştir. Bu kontrolün neden gerektiği 8.3'te anlatılmıştır.
+
+### 7.2 Trafik performansı (tohum 1–3, ortalama ± std)
+
+| Metrik | Senaryo | Sabit zamanlı | Adaptif | İyileşme |
+|---|---|---|---|---|
+| Bekleme süresi (sn) | Normal | 39,2 ± 4,0 | 39,0 ± 3,1 | +%0,6 |
+| | Ani talep | 116,0 ± 27,7 | 124,3 ± 12,7 | −%7,1 |
+| | Kaza | 74,1 ± 6,8 | 69,5 ± 9,0 | +%6,2 |
+| Seyahat süresi (sn) | Normal | 138,8 ± 3,7 | 138,3 ± 2,8 | +%0,4 |
+| | Ani talep | 201,2 ± 9,2 | 206,6 ± 7,4 | −%2,7 |
+| | Kaza | 164,3 ± 2,1 | 162,0 ± 3,5 | +%1,4 |
+| Kuyruk (araç) | Normal | 7,11 ± 0,92 | 7,02 ± 0,93 | +%1,3 |
+| | Ani talep | 10,03 ± 1,68 | 10,17 ± 1,36 | −%1,4 |
+| | Kaza | 11,71 ± 0,47 | 10,87 ± 1,27 | +%7,1 |
+| Throughput (varan araç) | Normal | 2051 ± 11 | 2048 ± 8 | −%0,2 |
+| | Ani talep | 1960 ± 143 | 1936 ± 54 | −%1,2 |
+| | Kaza | 1974 ± 45 | 1997 ± 37 | +%1,2 |
+| Ortalama hız (m/s) | Normal | 8,07 | 8,08 | +%0,1 |
+| | Ani talep | 5,69 | 5,55 | −%2,4 |
+| | Kaza | 6,52 | 6,66 | +%2,1 |
+
+Tohumlar arasında talep farkı büyük olduğundan (ani talepte sabit zamanlı bekleme tohum 2'de 147 sn, tohum 3'te 95 sn), her tohum kendi sabit zamanlı koşusuyla eşleştirilerek de karşılaştırıldı (bekleme süresi iyileşmesi):
+
+| Senaryo | Tohum 1 | Tohum 2 | Tohum 3 | Eşleştirilmiş ort. |
+|---|---|---|---|---|
+| Normal | +%1,8 | +%2,0 | −%2,5 | +%0,4 |
+| Ani talep | −%9,1 | +%5,9 | −%25,1 | −%9,4 |
+| Kaza | +%13,7 | +%9,7 | −%4,9 | +%6,1 |
+
+![Ortalama bekleme süresi](figures/bar_waiting_time_mean.png)
+![Ortalama kuyruk](figures/bar_queue_mean.png)
+![Kaza senaryosu: kuyruk zaman serisi](figures/ts_queue_incident.png)
+![Ani talep senaryosu: kuyruk zaman serisi](figures/ts_queue_surge.png)
+
+- **Normal trafikte** iki yöntem arasında fark yoktur; üç tohumda da fark ±%3 içindedir. Adaptif kontrol sakin trafikte sistemi bozmamaktadır.
+- **Kaza senaryosunda** adaptif kontrol üç tohumun ikisinde belirgin biçimde daha iyidir (+%14, +%10); ortalama kuyruk %7 daha kısadır. Yön olumludur, ancak üç tohumla kesin bir iyileşme iddia edilmemektedir.
+- **Ani talep senaryosunda** ortalama −%7 ile ±%5'lik tekrar gürültüsünün dışında kalsa da tohumlar arasında yön tutarlı değildir (−%25 ile +%6 arası). Bu nedenle tutarlı bir etki olarak değil, talep örüntüsüne bağlı bir değişkenlik olarak yorumlanmıştır.
+
+### 7.3 Eşik kalibrasyonunun etkisi (v1 → v2)
+
+Başlangıç eşikleriyle (v1, Bölüm 5.1) aynı protokolle yapılan final koşuların sonuçları:
+
+| Senaryo | v1 eşleştirilmiş ort. | v2 eşleştirilmiş ort. | Plan değişimi / koşu (v1 → v2) |
+|---|---|---|---|
+| Normal | −%88,3 | +%0,4 | 24–28 → 11–15 |
+| Ani talep | −%16,0 | −%9,4 | 26–28 → 16–20 |
+| Kaza | +%1,5 | +%6,1 | 19–26 → 16–21 |
+
+v1'de normal trafikte bile koşu başına 24–28 plan değişimi yapılmış; tohum 3'te bekleme 34,7 sn'den 101,6 sn'ye çıkmıştır. Kalibrasyonla (Bölüm 5.4) gereksiz müdahale azalmış ve adaptif kontrol üç senaryoda da sabit zamanlı seviyeye gelmiştir. Bu çalışmada adaptif kontrolün başarısını belirleyen en önemli etken eşik kalibrasyonu olmuştur.
+
+### 7.4 Sistem metrikleri (adaptif final koşular, n = 9)
+
+| Senaryo | Uçtan uca gecikme ort. (sn) | p95 (sn) | Pencere sonu → uygulama (sim-sn) | Kayıt/sn | Plan değişimi / koşu |
+|---|---|---|---|---|---|
+| Normal | 12,1 | 14,7 | 51,7 | 13,1 | 12,3 |
+| Ani talep | 12,3 | 16,1 | 51,6 | 13,0 | 18,0 |
+| Kaza | 12,9 | 15,9 | 53,8 | 12,9 | 18,0 |
+| **Tümü** | **12,4** | **15,5** | **52,4** | **13,0** | **16,1** |
+
+Uçtan uca gecikme, SUMO'da ölçümün üretilmesinden kararın SUMO'da uygulanmasına kadar geçen gerçek zamandır. Aşama ölçümünde (`docs/latency_notes.md`) bu sürenin yaklaşık %78'i Spark aşamasında (10 sim-sn'lik pencerenin kapanması, 5 sim-sn'lik watermark ve mikro-batch işleme), %21'i karar servisinde (çoğunlukla Kafka yoklama aralığı), %1'i TraCI ile uygulamada geçmiştir. Simülasyon gerçek zamanın yaklaşık 5 katı hızda ilerlediğinden (`STEP_SLEEP` = 0,2), 12 sn'lik gecikme simülasyonda yaklaşık 52 sn'ye karşılık gelir. Veri akışı tüm koşularda kesintisizdir (saniyede ≈ 13 kayıt; 3 kavşak × 5 sim-adım/sn ile uyumlu).
+
+## 8. Tartışma
+
+### 8.1 Bulguların yorumu
+
+Eşik tabanlı adaptif kontrol, bu ağda ve bu plan setiyle sabit zamanlı kontrolü genel olarak geçememiştir. Ancak davranışı senaryoya göre farklılaşmaktadır: sakin trafikte zarar vermemekte, kalıcı ve yerel bir bozulmada (kaza) olumlu yönde etki göstermekte, kısa süreli bir talep artışında (ani talep) ise tutarlı bir kazanç sağlayamamaktadır.
+
+### 8.2 Kazancın sınırlı kalmasının nedenleri
+
+1. **Tepki süresi.** Bir değişikliğin plana yansıması için üç ardışık yüksek pencere (30 sim-sn), hat gecikmesi (~52 sim-sn) ve en az 60 sim-sn'lik kontrol aralığı gerekir; toplamda yaklaşık 1,5–2 dakika. 10 dakika süren kazaya bu sürede tepki verilebilir, ancak ani talepteki kısa dalgalanmalar çoğu zaman karar uygulandığında geçmiş olur.
+2. **Plan farklarının küçüklüğü.** Alternatif planlar 90 sn'lik çevrimde bir faza yalnızca 12 sn ek yeşil verir; temel plan zaten makul olduğunda kazanılabilecek alan sınırlıdır.
+3. **J3'te B↔C salınımı.** B planı bulvar kuyruğunu eritirken yan yol kuyruğu büyür ve sistem C'ye geçer; ardından tersi olur. Bu salınım, değişen talebe hızlı tepki vermenin bir yan etkisidir: doğrudan geçişi yasaklamak (`bc_via_a`) salınımı azaltmış, ancak ani talepteki kazancı da ortadan kaldırmıştır (ayar tohumlarında +%12,5 → −%0,9).
+4. **Tek küresel eşik.** Kavşakların yük profilleri farklıdır (normal trafikte kuyruk p90 değeri J2'de 21,9, J4'te 5,0 araç); tek bir eşik her kavşağa aynı ölçüde uymamaktadır.
+
+### 8.3 Geliştirme sürecinden çıkan dersler
+
+- **Derlenmemiş imaj.** Karar servisinin kodu Docker imajına kopyalandığından, birleştirilen değişiklikler imaj yeniden derlenmeden çalışmıyordu. Bir ayar tohumunda adaptif kontrol yalnızca imajın yeniden derlenmesiyle −%27'den +%21'e çıktı.
+- **Kafka'daki eski mesajlar.** Aynı `RUN_ID` ile tekrarlanan iki koşuda Spark, topic'i baştan okuyup önceki koşunun verisini aldı; watermark 1800 sn'ye ilerledi ve yeni koşunun verisi geç sayılarak atıldı. Bütün kararlar t = 3 sn'de, 1100–1790 sn'lik pencerelerden geldi. Bu durum 7.1'deki kontrolle tespit edildi, koşular yeniden yapıldı; runner her koşudan önce topic'leri ve o `RUN_ID`'nin ClickHouse kayıtlarını temizleyecek şekilde düzeltildi.
+- **Tek koşuyla ayar yanıltıcıdır.** Aynı ayar ve tohumla tekrarlanan koşular arasında bekleme süresi %5–15 farklılaşabilmektedir (tohum 9, normal: 33,1 ve 39,3 sn), çünkü kararların zamanlaması hat gecikmesine bağlıdır. Bu nedenle sonraki ayar turları iki tohumda, tekrarlı ve önceden yazılmış kabul ölçütüyle yapıldı.
+
+### 8.4 Sınırlamalar
+
+- Her senaryo üç tohumla koşulmuştur; ani talepteki tohum değişkenliği karşısında istatistiksel anlamlılık iddiası için yetersizdir.
+- Trafik talebi sentetiktir ve gerçek sayım verisiyle doğrulanmamıştır.
+- Simülasyon gerçek zamana bağlı ilerlediğinden karar gecikmesi ve dolayısıyla sonuçlar, bilgisayarın hızından etkilenebilir.
+- Eşikler iki ayar tohumu ve sınırlı sayıda turla seçilmiştir.
+
+### 8.5 Gelecek çalışmalar
+
+- Kavşak başına eşikler (`docs/calibration.md`, aday C).
+- Daha belirgin alternatif planlar ya da yeşil süresini kuyruk oranına göre sürekli ayarlayan bir yöntem.
+- Daha kısa pencere ve watermark ile tepki süresinin kısaltılması; kuyruğun artış hızına bakan öngörülü bir kural.
+- Daha fazla tohum ve eşleştirilmiş istatistiksel test (örneğin Wilcoxon) ile sonuçların güçlendirilmesi.
+
 ## Kullanılan araçlar ve kaynaklar
 
 | Araç | Kullanım |
