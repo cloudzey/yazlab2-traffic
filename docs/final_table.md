@@ -1,4 +1,4 @@
-﻿| Senaryo | Seed | Fixed | v1 adaptif | v1 fark | v2 adaptif | v2 fark |
+| Senaryo | Seed | Fixed | v1 adaptif | v1 fark | v2 adaptif | v2 fark |
 |---|---|---|---|---|---|---|
 | normal | 1 | 40.5 | 60.3 | -49.0% | 39.8 | +1.8% |
 | normal | 2 | 42.5 | 52.3 | -23.1% | 41.6 | +2.0% |
@@ -13,4 +13,4 @@
 | incident | 3 | 72.0 | 76.3 | -6.0% | 75.5 | -4.9% |
 | **incident ort.** | | | | **+1.5%** | | **+6.1%** |
 
-Fark = (fixed - adaptif) / fixed; pozitif = adaptif daha iyi (bekleme daha k²sa).
+Fark = (fixed - adaptif) / fixed; pozitif = adaptif daha iyi (bekleme daha kısa).
