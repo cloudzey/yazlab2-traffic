@@ -191,7 +191,7 @@ Tüm sonuçlar final eşiklerle (v2) ve Bölüm 6'daki koşu matrisiyle alınmı
 
 ### 7.1 Veri geçerliliği
 
-Her adaptif koşuda, uygulanan her kararın ait olduğu pencerenin bitişi (`window_end`) ile uygulandığı simülasyon zamanı karşılaştırıldı; uygulama anından ileride bir pencereye ait karar "bayat" sayıldı. Final koşuların tamamında bayat karar sayısı 0'dır ve her koşuda 5400 ham kaydın (1800 sn × 3 kavşak) tamamı işlenmiştir. Bu kontrolün neden gerektiği 8.3'te anlatılmıştır.
+Her adaptif koşuda, uygulanan her kararın ait olduğu pencerenin bitişi (`window_end`) ile uygulandığı simülasyon zamanı karşılaştırıldı; uygulama anından ileride bir pencereye ait karar "bayat" sayıldı. Final koşuların tamamında bayat karar sayısı 0'dır ve her koşuda 5400 ham kaydın (1800 sn × 3 kavşak) tamamı işlenmiştir. Sabit zamanlı koşular deterministiktir: aynı tohum iki farklı bilgisayarda aynı sonucu vermiştir (`incident_fixed_s1` bekleme süresi 68,5 ve 68,54 sn). Bu kontrolün neden gerektiği 8.3'te anlatılmıştır.
 
 ### 7.2 Trafik performansı (tohum 1–3, ortalama ± std)
 
@@ -209,9 +209,9 @@ Her adaptif koşuda, uygulanan her kararın ait olduğu pencerenin bitişi (`win
 | Throughput (varan araç) | Normal | 2051 ± 11 | 2048 ± 8 | −%0,2 |
 | | Ani talep | 1960 ± 143 | 1936 ± 54 | −%1,2 |
 | | Kaza | 1974 ± 45 | 1997 ± 37 | +%1,2 |
-| Ortalama hız (m/s) | Normal | 8,07 | 8,08 | +%0,1 |
-| | Ani talep | 5,69 | 5,55 | −%2,4 |
-| | Kaza | 6,52 | 6,66 | +%2,1 |
+| Ortalama hız (m/s) | Normal | 8,07 ± 0,30 | 8,08 ± 0,26 | +%0,1 |
+| | Ani talep | 5,69 ± 0,50 | 5,55 ± 0,26 | −%2,4 |
+| | Kaza | 6,52 ± 0,25 | 6,66 ± 0,29 | +%2,1 |
 
 Tohumlar arasında talep farkı büyük olduğundan (ani talepte sabit zamanlı bekleme tohum 2'de 147 sn, tohum 3'te 95 sn), her tohum kendi sabit zamanlı koşusuyla eşleştirilerek de karşılaştırıldı (bekleme süresi iyileşmesi):
 
@@ -221,14 +221,27 @@ Tohumlar arasında talep farkı büyük olduğundan (ani talepte sabit zamanlı 
 | Ani talep | −%9,1 | +%5,9 | −%25,1 | −%9,4 |
 | Kaza | +%13,7 | +%9,7 | −%4,9 | +%6,1 |
 
+Bekleme süresi ve kuyruk karşılaştırması Şekil 3 ve 4'te, iki bozulma senaryosundaki kuyruk zaman serileri Şekil 5 ve 6'da verilmiştir.
+
 ![Ortalama bekleme süresi](figures/bar_waiting_time_mean.png)
+
+*Şekil 3. Ortalama bekleme süresi (sn). Çubuklar üç tohumun ortalaması, hata çizgileri standart sapmadır; etiketler adaptif kontrolün iyileşmesini (yeşil) ya da kötüleşmesini (kırmızı) gösterir.*
+
 ![Ortalama kuyruk](figures/bar_queue_mean.png)
+
+*Şekil 4. Ortalama kuyruk uzunluğu (araç), Şekil 3 ile aynı gösterim.*
+
 ![Kaza senaryosu: kuyruk zaman serisi](figures/ts_queue_incident.png)
+
+*Şekil 5. Kaza senaryosu, tohum 1: üç kavşağın 30 sn'lik ortalama kuyruğu. Sarı bant kaza aralığını (600–1200 sn) gösterir.*
+
 ![Ani talep senaryosu: kuyruk zaman serisi](figures/ts_queue_surge.png)
+
+*Şekil 6. Ani talep senaryosu, tohum 1: üç kavşağın 30 sn'lik ortalama kuyruğu. Sarı bant ani talep aralığını (300–900 sn) gösterir.*
 
 - **Normal trafikte** iki yöntem arasında fark yoktur; üç tohumda da fark ±%3 içindedir. Adaptif kontrol sakin trafikte sistemi bozmamaktadır.
 - **Kaza senaryosunda** adaptif kontrol üç tohumun ikisinde belirgin biçimde daha iyidir (+%14, +%10); ortalama kuyruk %7 daha kısadır. Yön olumludur, ancak üç tohumla kesin bir iyileşme iddia edilmemektedir.
-- **Ani talep senaryosunda** ortalama −%7 ile ±%5'lik tekrar gürültüsünün dışında kalsa da tohumlar arasında yön tutarlı değildir (−%25 ile +%6 arası). Bu nedenle tutarlı bir etki olarak değil, talep örüntüsüne bağlı bir değişkenlik olarak yorumlanmıştır.
+- **Ani talep senaryosunda** −%7'lik ortalama fark %5–15'lik tekrar gürültüsü içinde kalmakta ve tohumlar arasında yön tutarlı değildir (−%25 ile +%6 arası); bu nedenle tutarlı bir etki olarak yorumlanmamıştır.
 
 ### 7.3 Eşik kalibrasyonunun etkisi (v1 → v2)
 
@@ -251,24 +264,25 @@ v1'de normal trafikte bile koşu başına 24–28 plan değişimi yapılmış; t
 | Kaza | 12,9 | 15,9 | 53,8 | 12,9 | 18,0 |
 | **Tümü** | **12,4** | **15,5** | **52,4** | **13,0** | **16,1** |
 
-Uçtan uca gecikme, SUMO'da ölçümün üretilmesinden kararın SUMO'da uygulanmasına kadar geçen gerçek zamandır. Aşama ölçümünde (`docs/latency_notes.md`) bu sürenin yaklaşık %78'i Spark aşamasında (10 sim-sn'lik pencerenin kapanması, 5 sim-sn'lik watermark ve mikro-batch işleme), %21'i karar servisinde (çoğunlukla Kafka yoklama aralığı), %1'i TraCI ile uygulamada geçmiştir. Simülasyon gerçek zamanın yaklaşık 5 katı hızda ilerlediğinden (`STEP_SLEEP` = 0,2), 12 sn'lik gecikme simülasyonda yaklaşık 52 sn'ye karşılık gelir. Veri akışı tüm koşularda kesintisizdir (saniyede ≈ 13 kayıt; 3 kavşak × 5 sim-adım/sn ile uyumlu).
+Uçtan uca gecikme, SUMO'da ölçümün üretilmesinden kararın SUMO'da uygulanmasına kadar geçen gerçek zamandır. Aşama ölçümünde (`docs/latency_notes.md`) bu sürenin yaklaşık %78'i Spark aşamasında (10 sim-sn'lik pencerenin kapanması, 5 sim-sn'lik watermark ve mikro-batch işleme), %21'i karar servisinde (çoğunlukla Kafka yoklama aralığı), %1'i TraCI ile uygulamada geçmiştir; ikinci bir bilgisayarda yapılan bağımsız ölçüm de benzer bir dağılım vermiştir (%80 / %19 / %1). `STEP_SLEEP` = 0,2 ile koşular 1800 sim-sn'yi yaklaşık 400–430 sn'de tamamladığından simülasyon gerçek zamanın yaklaşık 4,2–4,5 katı hızda ilerler; 12,4 sn'lik gecikme simülasyonda yaklaşık 52–56 sn'ye karşılık gelir ve tablodaki ölçülen 52 sim-sn ile uyumludur. Veri akışı tüm koşularda kesintisizdir (saniyede ≈ 13 kayıt; 3 kavşak × ≈ 4,3 sim-adım/sn ile uyumlu).
 
 ### 7.5 Gösterge paneli
 
 ![Grafana gösterge paneli](figures/grafana_dashboard.png)
 
-*Kaza senaryosunda (tohum 1, adaptif) koşu sırasında Grafana gösterge paneli.*
+*Şekil 7. Kaza senaryosunda (tohum 1, adaptif) koşu sırasında Grafana gösterge paneli.*
 
-Panel, seçilen `run_id` için 5 sn'de bir yenilenir. Üst sırada üç kavşağın anlık kuyruğu, ortalama beklemesi ve seçili sinyal planı (A mavi, B turuncu, C yeşil) yer alır. Orta sırada 10 sn'lik pencere ortalamasıyla kuyruklar ve her kararın uçtan uca gecikmesi (bu koşuda 10–17 sn) gösterilir. Alt sırada plan değişikliklerinin zaman çizelgesi, her kararın kavşak, plan, seviye ve gecikmesini listeleyen kontrol olayları tablosu ve saniyede işlenen kayıt sayısı (≈ 13, kesintisiz) bulunur. Plan çizelgesinde J3'ün B ve C arasındaki salınımı (bkz. 8.2) doğrudan görülebilmektedir.
+Şekil 7'deki panel, seçilen `run_id` için 5 sn'de bir yenilenir. Üst sırada üç kavşağın anlık kuyruğu, ortalama beklemesi ve seçili sinyal planı (A mavi, B turuncu, C yeşil) yer alır. Orta sırada 10 sn'lik pencere ortalamasıyla kuyruklar ve her kararın uçtan uca gecikmesi (bu koşuda 10–17 sn) gösterilir. Alt sırada plan değişikliklerinin zaman çizelgesi, her kararın kavşak, plan, seviye ve gecikmesini listeleyen kontrol olayları tablosu ve saniyede işlenen kayıt sayısı (≈ 13, kesintisiz) bulunur. Plan çizelgesinde J3'ün B ve C arasındaki salınımı (bkz. 8.2) doğrudan görülebilmektedir.
+
 ## 8. Tartışma
 
 ### 8.1 Bulguların yorumu
 
-Eşik tabanlı adaptif kontrol, bu ağda ve bu plan setiyle sabit zamanlı kontrolü genel olarak geçememiştir. Ancak davranışı senaryoya göre farklılaşmaktadır: sakin trafikte zarar vermemekte, kalıcı ve yerel bir bozulmada (kaza) olumlu yönde etki göstermekte, kısa süreli bir talep artışında (ani talep) ise tutarlı bir kazanç sağlayamamaktadır.
+Eşik tabanlı adaptif kontrol, bu ağda ve bu plan setiyle sabit zamanlı kontrolü genel olarak geçememiştir. Ancak davranışı senaryoya göre farklılaşmaktadır: sakin trafikte zarar vermemekte, kalıcı ve yerel bir bozulmada (kaza) olumlu yönde etki göstermekte, bulvar boyunca kavşaktan kavşağa kayan bir talep artışında (ani talep) ise tutarlı bir kazanç sağlayamamaktadır.
 
 ### 8.2 Kazancın sınırlı kalmasının nedenleri
 
-1. **Tepki süresi.** Bir değişikliğin plana yansıması için üç ardışık yüksek pencere (30 sim-sn), hat gecikmesi (~52 sim-sn) ve en az 60 sim-sn'lik kontrol aralığı gerekir; toplamda yaklaşık 1,5–2 dakika. 10 dakika süren kazaya bu sürede tepki verilebilir, ancak ani talepteki kısa dalgalanmalar çoğu zaman karar uygulandığında geçmiş olur.
+1. **Tepki süresi ve bozulmanın örüntüsü.** İlk plan değişikliği için üç ardışık yüksek pencere (30 sim-sn) ve hat gecikmesi (~52 sim-sn), yani yaklaşık 80 sim-sn gerekir; en az 60 sim-sn'lik kontrol aralığı ise iki değişiklik arasında uygulanır. İki bozulma da yaklaşık 10 dakika sürer (ani talep 300–900 sn, kaza 600–1200 sn), ancak örüntüleri farklıdır: kaza tek bir noktada kalıcı bir darboğaz yaratır ve aynı kavşakta uzun süre geçerli kalan bir karar işe yarar. Ani talepte ise yük bulvar boyunca kavşaktan kavşağa kayar; bir kavşak için verilen karar uygulandığında yoğunluk çoğu zaman bir sonraki kavşağa geçmiş olur.
 2. **Plan farklarının küçüklüğü.** Alternatif planlar 90 sn'lik çevrimde bir faza yalnızca 12 sn ek yeşil verir; temel plan zaten makul olduğunda kazanılabilecek alan sınırlıdır.
 3. **J3'te B↔C salınımı.** B planı bulvar kuyruğunu eritirken yan yol kuyruğu büyür ve sistem C'ye geçer; ardından tersi olur. Bu salınım, değişen talebe hızlı tepki vermenin bir yan etkisidir: doğrudan geçişi yasaklamak (`bc_via_a`) salınımı azaltmış, ancak ani talepteki kazancı da ortadan kaldırmıştır (ayar tohumlarında +%12,5 → −%0,9).
 4. **Tek küresel eşik.** Kavşakların yük profilleri farklıdır (normal trafikte kuyruk p90 değeri J2'de 21,9, J4'te 5,0 araç); tek bir eşik her kavşağa aynı ölçüde uymamaktadır.
