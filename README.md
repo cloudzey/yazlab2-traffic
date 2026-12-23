@@ -324,7 +324,7 @@ Gereksinimler: Docker Desktop (çalışır durumda), Python 3.11+ (3.11 ve 3.13 
 1. **Ortam dosyasını hazırla:** `Copy-Item .env.example .env`. İçindeki `TLS_IDS`, haritadaki 3 trafik ışığı kavşağıdır; haritayı değiştirmediysen dokunma. `DRY_RUN` değişkenini `.env` içine **yazma**.
 2. **Python ortamını kur:** `py -3.13 -m venv .venv` (Python 3.11 için `py -3.11`), sonra `.\.venv\Scripts\Activate.ps1` ve `pip install confluent-kafka python-dotenv pyyaml eclipse-sumo traci sumolib pytest numpy pandas matplotlib`.
 3. **Altyapıyı başlat:** `docker compose up -d kafka kafka-init kafka-ui clickhouse grafana`. Kafka, Kafka UI (http://localhost:8080), ClickHouse ve Grafana (http://localhost:3000, admin/admin) kalkar; `kafka-init` topic'leri açıp kapanır (`exited (0)` normaldir).
-4. **İmajları derle:** `docker compose build`. Spark dışındaki servislerin (decision, sink, sim-bridge) Docker imajlarını hazırlar.
+4. **İmajları derle:** `docker compose build` ve `docker compose build sim-bridge`. İlki decision ve sink'i, ikincisi sim-bridge'i derler (sim-bridge `sim` profilinde olduğu için ilk komut onu atlar; ilk derlemede SUMO paketi indirildiği için birkaç dakika sürer).
 5. **Trafik rotalarını üret:** `python scripts/gen_routes.py --net sumo/data/net.net.xml --scenario normal --seed 1 --out sumo/routes`. Seçilen senaryo için SUMO route dosyalarını `sumo/routes/` altına yazar. Final deneylerin (tohum 1–3) ve ayarın (tohum 9, 10) rota dosyaları depoda hazırdır; bu adım yalnızca başka bir tohum denenecekse gerekir.
 6. **Yeni koşu başlat:** `python scripts/new_run.py dev`. Yeni bir `RUN_ID` üretip `.env`'ye yazar, Spark, decision ve sink'i bu RUN_ID ile yeniden başlatır. Spark'ın hazır olması için yaklaşık 45 sn bekle. Her yeni deneme için bu adımı tekrarla.
 7. **Simülasyonu çalıştır:** `docker compose run --rm sim-bridge`. SUMO'yu başlatır, verileri Kafka'ya gönderir ve karar servisinin planlarını uygular. Sonunda `bitti: 5400 raw mesaj` yazar (`STEP_SLEEP=0.2` ile yaklaşık 6 dk).
@@ -332,7 +332,7 @@ Gereksinimler: Docker Desktop (çalışır durumda), Python 3.11+ (3.11 ve 3.13 
 9. **Durdur:** `docker compose down` (veriler silinmez).
 
 Testler: `python -m pytest` (karar mantığı testleri). Düz `pytest` komutu repo kökünü Python yoluna eklemediği için `ModuleNotFoundError` verir.
-Sonuç analizi: `python analysis/parse_results.py results/` (fixed/adaptive karşılaştırma tablosu; numpy, pandas, matplotlib gerekir).
+Sonuç analizi: `python analysis/parse_results.py results/` (fixed/adaptive karşılaştırma tablosu; numpy, pandas, matplotlib gerekir). Final koşuların klasörleri depoda yoktur (yalnızca `results/summary.csv` ve `results/summary_runs.csv` vardır); analizi yeniden üretmek için önce koşuları yapın (aşağıdaki "Final deneyleri yeniden üretme").
 **Final deneyleri yeniden üretme:** `python scripts/run_experiments.py --seeds 1 2 3` 18 koşuyu sırayla yapar (yaklaşık 2,5 saat; runner her koşudan önce Kafka topic'lerini ve o RUN_ID'nin ClickHouse kayıtlarını temizler). Ardından `python analysis/parse_results.py results/`, `python analysis/make_figures.py results/ figures/` ve `python analysis/system_metrics.py` ile tablolar ve grafikler üretilir. v1 karşılaştırması (`analysis/compare_versions.py`), v1 eşikleriyle alınmış adaptif koşuların `results/_v1_adaptive/` altında bulunmasını gerektirir.
 
 **Önemli:** `decision`, `sink`, `spark_job` veya `sim_bridge` kodu değiştiğinde (ör. bir PR merge'ünden
