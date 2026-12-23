@@ -69,6 +69,10 @@ def parse_run(d):
 def main(res):
     rows = [parse_run(os.path.join(res, d)) for d in sorted(os.listdir(res)) if os.path.isdir(os.path.join(res, d))]
     runs = pd.DataFrame([r for r in rows if r])
+    if runs.empty:
+        print(f"{res} altında <senaryo>_<mod>_s<seed> biçiminde koşu klasörü bulunamadı; hiçbir dosya yazılmadı.\n"
+              "Final koşu klasörleri depoda yoktur. Önce scripts/run_experiments.py ile koşuları yapın.")
+        sys.exit(1)
     runs.to_csv(os.path.join(res, "summary_runs.csv"), index=False)
 
     runs = runs[~runs["seed"].isin(TUNING_SEEDS)]   # sonuçlara göre ayar suçlamasını önler
