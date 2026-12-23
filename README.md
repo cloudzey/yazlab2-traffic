@@ -266,6 +266,8 @@ v1'de normal trafikte bile koşu başına 24–28 plan değişimi yapılmış; t
 
 Uçtan uca gecikme, SUMO'da ölçümün üretilmesinden kararın SUMO'da uygulanmasına kadar geçen gerçek zamandır. Aşama ölçümünde (`docs/latency_notes.md`) bu sürenin yaklaşık %78'i Spark aşamasında (10 sim-sn'lik pencerenin kapanması, 5 sim-sn'lik watermark ve mikro-batch işleme), %21'i karar servisinde (çoğunlukla Kafka yoklama aralığı), %1'i TraCI ile uygulamada geçmiştir; ikinci bir bilgisayarda yapılan bağımsız ölçüm de benzer bir dağılım vermiştir (%80 / %19 / %1). `STEP_SLEEP` = 0,2 ile koşular 1800 sim-sn'yi yaklaşık 400–430 sn'de tamamladığından simülasyon gerçek zamanın yaklaşık 4,2–4,5 katı hızda ilerler; 12,4 sn'lik gecikme simülasyonda yaklaşık 52–56 sn'ye karşılık gelir ve tablodaki ölçülen 52 sim-sn ile uyumludur. Veri akışı tüm koşularda kesintisizdir (saniyede ≈ 13 kayıt; 3 kavşak × ≈ 4,3 sim-adım/sn ile uyumlu).
 
+Veri akışının sürekliliği ClickHouse kayıtları üzerinden kontrol edilmiştir. Final koşuların tamamında ham akışta boşluk yoktur: her kavşak için her simülasyon saniyesinde bir ölçüm bulunur (ardışık kayıtlar arasındaki en büyük fark 1 sim-sn). Spark pencerelerinde de atlanan pencere yoktur (ardışık pencereler arasındaki en büyük fark 10 sim-sn). Her kavşağın son penceresi, simülasyon bittikten sonra yeni veri gelmediği için watermark ilerlemediğinden kapanmaz; bu nedenle koşu başına 540 yerine 537 pencere (179 × 3) yazılır. Ayar ve ön deneme koşularının birkaçında tek tük pencere atlanmıştır (en büyük fark 20–30 sim-sn); bu koşular raporlanan sonuçlarda kullanılmamıştır.
+
 ### 7.5 Gösterge paneli
 
 ![Grafana gösterge paneli](figures/grafana_dashboard.png)
