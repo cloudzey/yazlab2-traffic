@@ -44,7 +44,7 @@ Bulvar üzerinde art arda yer alan üç sinyalize kavşak seçilmiştir. Üçün
 
 ![Çalışma koridoru](figures/koridor.png)
 
-*Şekil 1. Çalışma koridorunun şematik gösterimi (ölçeksiz): kontrol edilen kavşaklar, aralarındaki mesafeler ve senaryo olaylarının konumu.*
+*Şekil 1. Çalışma koridoru (sumo-gui ekran görüntüsü): kontrol edilen kavşaklar J2, J3, J4 ve senaryo olaylarının konumu. J2–J3 arası ≈ 200 m, J3–J4 arası ≈ 420 m.*
 
 ## 3. Trafik Talebi ve Senaryolar
 
@@ -76,7 +76,7 @@ Sabit zamanlı ön denemede kaza senaryosu J2'deki ortalama kuyruğu kaza süres
 
 ![Sistem mimarisi](figures/mimari.png)
 
-*Şekil 2. Sistem mimarisi ve veri akışı. Kahverengi oklar kontrol döngüsünü, kesikli ok uygulama onayını gösterir.*
+*Şekil 2. Sistem mimarisi ve veri akışı. Kesikli ok, sim-bridge'in kontrol komutunu uyguladığını bildiren onay mesajını (traffic.control_ack) gösterir.*
 
 Sistem, Docker Compose ile birlikte başlatılan bağımsız servislerden oluşur. Analiz ve kontrol katmanları ayrıdır: Spark yalnızca gösterge hesaplar, sinyal kararları ayrı bir karar servisinde verilir. Servisler birbirleriyle yalnızca Kafka konuları üzerinden haberleşir.
 
